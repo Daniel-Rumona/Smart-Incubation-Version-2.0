@@ -30,7 +30,8 @@ export const figure = (value: string) => {
     const text = String(value || '').trim().toLowerCase()
     if (!text) return null
     const multiplier = /\dm\b|million/.test(text) ? 1e6 : /\dk\b/.test(text) ? 1e3 : 1
-    const cleaned = text.replace(/(?<=\d)[\s,](?=\d{3}\b)/g, '').replace(/[^\d.-]/g, '')
+    // No lookbehind here: a regex with (?<= ...) stops the whole app loading on iPhones older than iOS 16.4.
+    const cleaned = text.replace(/(\d)[\s,](?=\d{3}\b)/g, '$1').replace(/[^\d.-]/g, '')
     if (!cleaned || cleaned === '-' || cleaned === '.') return null
     const number = Number(cleaned)
     return Number.isFinite(number) ? number * multiplier : null

@@ -18,5 +18,12 @@ export default defineConfig([
     languageOptions: {
       globals: globals.browser,
     },
+    rules: {
+      // One regex literal with lookbehind makes the whole bundle fail to load on iPhones older than iOS 16.4 (blank white page).
+      'no-restricted-syntax': ['error', {
+        selector: 'Literal[regex.pattern=/\\(\\?<[=!]/]',
+        message: 'No regex lookbehind (?<= / (?<!): older iPhones cannot load the app. Use a capture group instead.',
+      }],
+    },
   },
 ])

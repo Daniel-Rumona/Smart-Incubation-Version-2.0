@@ -40,6 +40,16 @@
   </head>
   <body>
     <div id="root"></div>
+    <script>
+      // If the app code cannot even start (usually a phone browser too old for it), show a message instead of a blank white page.
+      window.addEventListener('error', function () {
+        var root = document.getElementById('root');
+        if (!root || root.childNodes.length) return;
+        root.innerHTML = '<div style="font-family:system-ui,sans-serif;max-width:420px;margin:15vh auto;padding:0 20px;text-align:center;color:#1f2233">' +
+          '<h2 style="margin:0 0 12px">This page could not open</h2>' +
+          '<p style="line-height:1.5">Your browser is too old for Smart Incubation. Please update your phone, or copy the link and open it in the latest Chrome or Safari.</p></div>';
+      });
+    </script>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

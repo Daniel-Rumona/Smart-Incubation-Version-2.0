@@ -25,7 +25,8 @@ export const toSpeakable = (text: string) => text
  * kept short to start quickly.
  */
 export const splitForSpeech = (text: string) => {
-    const sentences = text.split(/(?<=[.!?])\s+/).filter(Boolean)
+    // No lookbehind here: a regex with (?<= ...) stops the whole app loading on iPhones older than iOS 16.4.
+    const sentences = text.replace(/([.!?])\s+/g, '$1\u0000').split('\u0000').filter(Boolean)
     const chunks: string[] = []
     let buffer = ''
 
