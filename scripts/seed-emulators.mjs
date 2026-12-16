@@ -628,7 +628,7 @@ const surveys = await seedSurveys({ db, day, companyCode: TNS, keletsoUid, class
 const trainingOnly = await seedTrainingOnly({ db, seedPerson, signature: sharedSignature, day, at, companyDefaults })
 
 // Ordinary incubator companies (no training module), to check the rest of the app next to it.
-const incubators = await seedIncubators({ db, Timestamp, FieldValue, seedPerson, signature: sharedSignature, day })
+const incubators = await seedIncubators({ db, Timestamp, FieldValue, seedPerson, signature: sharedSignature, day, includeZimbabwe: !LIVE })
 
 // Prospects at every stage of both pipelines, with an event sign-up link each (emulators only: never on live).
 const prospects = LIVE ? null : await seedProspects({ db, keletsoUid })

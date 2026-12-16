@@ -11,12 +11,16 @@ const AREAS = {
     'Operations & Compliance': ['Compliance Readiness Review', 'Standard Operating Procedures Workshop'],
     'Governance & Leadership': ['Business Plan Refresh', 'Governance & Leadership Coaching'],
     'Access to Markets': ['Tender Readiness Coaching', 'Market Access Facilitation'],
+    'Health, Safety & Environment': ['Food Safety & Hygiene Audit', 'Workplace Safety Induction'],
+    'People & HR': ['Job Descriptions & Organogram', 'Staff Performance Reviews'],
 }
 const COMPLIANCE = [
     { key: 'id-document', type: 'ID document' },
     { key: 'cipc-registration', type: 'CIPC registration' },
     { key: 'tax-compliance', type: 'Tax compliance (PIN or clearance)' },
 ]
+// Where a company's SMEs are, unless a company says otherwise (the Zimbabwean demo hub does).
+const SA_PLACE = { province: 'Gauteng', city: 'Johannesburg', hub: 'Johannesburg Hub', phone: '+2782', address: '12 Main Road, Johannesburg', beeLevel: 'Level 1' }
 // Assignment states, as seed-rcm-smes.cjs writes them.
 const STATES = {
     completed: { status: 'completed', assigneeStatus: 'accepted', participantStatus: 'accepted', assigneeCompletionStatus: 'done', participantCompletionStatus: 'confirmed', progress: 100 },
@@ -37,6 +41,8 @@ const SWOT_TEXT = {
     'Digital Transformation': { weaknesses: 'Records kept on paper or loose spreadsheets', threats: 'Competitors are moving sales online', strengths: 'Already takes payments digitally', opportunities: 'Low-cost tools can automate invoicing and stock' },
     'Operations & Compliance': { weaknesses: 'No written operating procedures', threats: 'Compliance gaps could block large contracts', strengths: 'Reliable, on-time delivery', opportunities: 'Supplier-development programmes want compliant SMEs' },
     'Access to Markets': { weaknesses: 'Sells into only one customer segment', threats: 'Dependence on one or two large customers', strengths: 'Established relationships with local buyers', opportunities: 'Public-sector procurement set-asides' },
+    'Health, Safety & Environment': { weaknesses: 'No written food-safety or hygiene procedures', threats: 'Retail buyers require a food-safety audit before listing', strengths: 'Clean, well-run production space', opportunities: 'An audited site can supply supermarkets' },
+    'People & HR': { weaknesses: 'Staff roles and targets are not written down', threats: 'Growth stalls when everything depends on the owner', strengths: 'A small, loyal team', opportunities: 'Clear roles free the owner to grow the business' },
 }
 const swotFor = (planAreas) => {
     const areas = [...new Set(planAreas)]
@@ -107,12 +113,69 @@ const COMPANIES = [
     },
 ]
 
+// A fictional Zimbabwean incubator for the "Foundations" video (video/src/foundations): money in US dollars,
+// Zimbabwean places, phone numbers and compliance documents. Emulators only (seed-emulators.mjs leaves it out of
+// --live). "Nhimbe" is the Shona tradition of neighbours coming together to work a field or build a house.
+// Nzungu Foods (Rutendo) is the film's main business; her revenue climbs as the support lands.
+export const ZIMBABWE = {
+    code: 'NEH',
+    name: 'Nhimbe Enterprise Hub',
+    domain: 'nhimbe-hub.test',
+    tier: 'premium',
+    country: 'ZW',
+    currency: 'USD',
+    budget: 120000,
+    revenueBase: 2400,
+    revenueStep: 900,
+    place: { province: 'Harare', city: 'Harare', hub: 'Harare Hub', phone: '+26377', address: '14 Msasa Road, Harare', beeLevel: null },
+    compliance: [
+        { key: 'id-document', type: 'National ID' },
+        { key: 'company-registration', type: 'Certificate of incorporation' },
+        { key: 'tax-clearance', type: 'ZIMRA tax clearance (ITF263)' },
+    ],
+    staff: [
+        { key: 'director', role: 'director', name: 'Chipo Marufu' },
+        { key: 'operations', role: 'operations', name: 'Tatenda Moyo' },
+        { key: 'consultant', role: 'consultant', name: 'Farai Ncube' },
+        { key: 'consultant2', role: 'consultant', name: 'Nyasha Chikwanha' },
+        { key: 'funder', role: 'funder', name: 'Rudo Sibanda', programmes: ['growth'] },
+    ],
+    programmes: [
+        { key: 'growth', name: 'Nhimbe Growth Programme 2026', areas: ['Financial Management', 'Marketing & Sales', 'Health, Safety & Environment', 'People & HR'] },
+        { key: 'agri', name: 'Agribusiness Accelerator 2026', areas: ['Access to Markets', 'Governance & Leadership', 'Digital Transformation'] },
+    ],
+    smes: [
+        { programme: 'growth', business: 'Nzungu Foods', owner: 'Rutendo Gumbo', gender: 'Female', sector: 'Food processing', login: 'sme', province: 'Harare', city: 'Harare', revenue: [3100, 3150, 3300, 3600, 3950, 4400, 4900, 5400] },
+        { programme: 'agri', business: 'Goromonzi Fresh Greens', owner: 'Tafadzwa Mukono', gender: 'Male', sector: 'Agriculture', province: 'Mashonaland East', city: 'Goromonzi' },
+        { programme: 'growth', business: 'Belmont Metalworks', owner: 'Mthulisi Ndlovu', gender: 'Male', sector: 'Manufacturing', province: 'Bulawayo', city: 'Bulawayo' },
+        { programme: 'growth', business: 'Sakubva Stitches', owner: 'Fadzai Nyamande', gender: 'Female', sector: 'Clothing & textiles', province: 'Manicaland', city: 'Mutare' },
+        { programme: 'agri', business: 'Midlands Solar Installers', owner: 'Tapiwa Chirwa', gender: 'Male', sector: 'Renewable Energy', province: 'Midlands', city: 'Gweru' },
+        { programme: 'agri', business: 'Chinhoyi Layers', owner: 'Memory Zhou', gender: 'Female', sector: 'Poultry', province: 'Mashonaland West', city: 'Chinhoyi' },
+    ],
+    pendingApplications: [
+        {
+            programme: 'growth', business: 'Masvingo Honey Co.', owner: 'Blessing Mhlanga', gender: 'Female', sector: 'Agro-processing', province: 'Masvingo', city: 'Masvingo',
+            motivation: 'We buy raw honey from 40 beekeepers around Masvingo and sell it in jars at markets and to two hotels. We want to supply supermarkets, and need help with packaging, food-safety certification and proper records.',
+            challenges: 'Our records are in a notebook, we do not know our true cost per jar, and the buyers we speak to ask for certification we do not have yet.',
+            ai: { score: 78, recommendation: 'Accepted', justification: 'An established supplier network and steady demand. The gaps are record keeping, costing and food-safety certification, which the programme’s finance and food-safety support covers.' },
+            documents: ['ID document', 'Proof of address', 'Tax compliance (PIN or clearance)'],
+        },
+        {
+            programme: 'agri', business: 'Kariba Fish Farm', owner: 'Takudzwa Shumba', gender: 'Male', sector: 'Aquaculture', province: 'Mashonaland West', city: 'Kariba',
+            motivation: 'We farm bream in cages on Lake Kariba and sell to traders from Harare. We want to grow to a second cage site and sell directly to restaurants.',
+            challenges: 'Feed prices change every month and we have no budget or cash-flow plan to show a lender.',
+            ai: { score: 71, recommendation: 'Accepted', justification: 'A working operation with room to grow. Needs a budget and cash-flow plan before taking on finance.' },
+            documents: ['ID document', 'Proof of address'],
+        },
+    ],
+}
+
 /**
  * Writes the companies and their records. `seedPerson` (from seed-emulators.mjs) creates a sign-in, profile and
  * signed agreements; `signature` is a stored signature to give every seeded person.
  * Returns the sign-ins created, for the summary table.
  */
-export const seedIncubators = async ({ db, Timestamp, FieldValue, seedPerson, signature, day }) => {
+export const seedIncubators = async ({ db, Timestamp, FieldValue, seedPerson, signature, day, includeZimbabwe = false }) => {
     const ts = (date) => Timestamp.fromDate(date)
     const daysFromNow = (offset, hour = 9) => {
         const date = new Date()
@@ -123,8 +186,11 @@ export const seedIncubators = async ({ db, Timestamp, FieldValue, seedPerson, si
     const signIns = []
     let records = 0
 
-    for (const company of COMPANIES) {
+    for (const company of includeZimbabwe ? [...COMPANIES, ZIMBABWE] : COMPANIES) {
         const { code } = company
+        const place = company.place || SA_PLACE
+        const compliance = company.compliance || COMPLIANCE
+        const zw = company.country === 'ZW'
         const people = Object.fromEntries(company.staff.map((person) => [person.key, {
             ...person,
             uid: person.uid || `${code.toLowerCase()}-${person.key}`,
@@ -151,6 +217,7 @@ export const seedIncubators = async ({ db, Timestamp, FieldValue, seedPerson, si
             interventionScopeModel: 'program_specific',
             interventionDeliveryRoles: ['consultant', 'projectadmin', 'operations'],
             subscription: { tier: company.tier, addOns: [] },
+            ...(company.country ? { country: company.country, currency: company.currency } : {}),
             seededBy: 'emulators',
         })
 
@@ -187,7 +254,7 @@ export const seedIncubators = async ({ db, Timestamp, FieldValue, seedPerson, si
                 cohortYear: '2026',
                 startDate: ts(new Date('2026-02-02T08:00:00Z')),
                 endDate: ts(new Date('2026-12-11T15:00:00Z')),
-                budget: 1500000,
+                budget: company.budget ?? 1500000,
                 maxCapacity: 20,
                 assignedAdmin: people.projectadmin?.email || director.email,
                 openToExternalSmes: false,
@@ -196,7 +263,7 @@ export const seedIncubators = async ({ db, Timestamp, FieldValue, seedPerson, si
                 eligibilityCriteria: {},
                 onboardingQuestions: [],
                 interventionPolicy: { mode: 'sme_choice', sourceScope: 'company', forcedInterventionIds: [], forcedInterventions: [], allowSmeSelection: true, maxSelections: null },
-                complianceRequirements: COMPLIANCE.map((item) => ({ name: item.type, required: true })),
+                complianceRequirements: compliance.map((item) => ({ name: item.type, required: true })),
                 agentSupportMode: 'simultaneous',
                 seededBy: 'emulators',
                 createdAt: ts(new Date('2026-01-15T08:00:00Z')),
@@ -246,10 +313,13 @@ export const seedIncubators = async ({ db, Timestamp, FieldValue, seedPerson, si
                 date.setMonth(date.getMonth() - (7 - back))
                 return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}`
             })
-            const revenueStart = 60000 + index * 35000
-            const revenueHistory = Object.fromEntries(months.map((month, position) => [month, Math.round(revenueStart * (1 + position * (index % 3 === 2 ? -0.02 : 0.04)) / 100) * 100]))
+            const revenueStart = (company.revenueBase ?? 60000) + index * (company.revenueStep ?? 35000)
+            const revenueHistory = Object.fromEntries(months.map((month, position) => [month, sme.revenue ? sme.revenue[position] : Math.round(revenueStart * (1 + position * (index % 3 === 2 ? -0.02 : 0.04)) / 100) * 100]))
             const headcountHistory = Object.fromEntries(months.map((month, position) => [month, 3 + (index % 4) + Math.floor(position / 3)]))
-            const phone = `+2782${String(1000000 + index * 7331).slice(0, 7)}`
+            const phone = `${place.phone}${String(1000000 + index * 7331).slice(0, 7)}`
+            const gender = sme.gender || (index % 3 === 1 ? 'Male' : 'Female')
+            const province = sme.province || place.province
+            const city = sme.city || place.city
             const base = {
                 businessName: sme.business, participantName: sme.owner, email, phone, sector: sme.sector,
                 programId: programme.id, programName: programme.name, companyCode: code,
@@ -261,17 +331,34 @@ export const seedIncubators = async ({ db, Timestamp, FieldValue, seedPerson, si
                 ...swot,
                 ...(login ? { uid: login.uid } : {}),
                 applicationId, applicantProfileId: login ? login.uid : null, businessProfileId: login ? login.uid : null, departmentId: null,
-                gender: index % 3 === 1 ? 'Male' : 'Female', stage: 'Early growth', province: 'Gauteng', beeLevel: 'Level 1',
+                gender, stage: 'Early growth', province, ...(place.beeLevel ? { beeLevel: place.beeLevel } : {}),
                 status: 'active', revenue: revenueHistory[months[months.length - 1]], employeeCount: headcountHistory[months[months.length - 1]],
                 revenueHistory: { monthly: revenueHistory }, headcountHistory: { monthly: headcountHistory },
                 acceptedAt: ts(acceptedAt), onboardedAt: ts(acceptedAt), seededBy: 'emulators', createdAt: ts(acceptedAt), updatedAt: FieldValue.serverTimestamp(),
             })
+            // The Zimbabwean hub's SMEs have also reported their monthly figures in the app (the SME metrics page, impact
+            // analysis and the director's portfolio read these), every month but the current one.
+            if (zw) {
+                put(`monthlyPerformance/${participantId}`, { participantId, email, seededBy: 'emulators', updatedAt: FieldValue.serverTimestamp() })
+                months.slice(0, -1).forEach((month, position) => {
+                    const [year, monthNumber] = month.split('-').map(Number)
+                    const reportedAt = new Date(year, monthNumber, 3, 10)
+                    // The app keys a month as "November 2026" (IncubateeMetricsPage's monthId).
+                    const label = `${new Date(year, monthNumber - 1, 1).toLocaleString('en-GB', { month: 'long' })} ${year}`
+                    put(`monthlyPerformance/${participantId}/history/${label}`, {
+                        month: label, revenue: revenueHistory[month], headPermanent: headcountHistory[month], headTemporary: 1 + (position % 2),
+                        orders: Math.round(revenueHistory[month] / 25), customers: 30 + position * 6,
+                        reportedSections: ['revenue', 'employees', 'sales'],
+                        seededBy: 'emulators', createdAt: ts(reportedAt), updatedAt: ts(reportedAt),
+                    })
+                })
+            }
             put(`applications/${applicationId}`, {
                 ...base,
                 uid: login ? login.uid : null, userId: login ? login.uid : null, applicantProfileId: login ? login.uid : null, businessProfileId: login ? login.uid : null,
-                participantId, gender: index % 3 === 1 ? 'Male' : 'Female', stage: 'Early growth', province: 'Gauteng', city: 'Johannesburg', hub: 'Johannesburg Hub',
-                ageGroup: '25-34', age: 31 + index, yearsOfTrading: 2 + index, beeLevel: 'Level 1', disabilityStatus: 'None', educationLevel: 'Diploma',
-                employmentStatus: 'Self-employed', maritalStatus: 'Single', locationType: 'Urban', youthOwnedPercent: 50, femaleOwnedPercent: 100, blackOwnedPercent: 100,
+                participantId, gender, stage: 'Early growth', province, city, hub: place.hub,
+                ageGroup: '25-34', age: 31 + index, yearsOfTrading: 2 + index, ...(place.beeLevel ? { beeLevel: place.beeLevel } : {}), disabilityStatus: 'None', educationLevel: 'Diploma',
+                employmentStatus: 'Self-employed', maritalStatus: 'Single', locationType: 'Urban', youthOwnedPercent: 50, femaleOwnedPercent: gender === 'Female' ? 100 : 0, ...(zw ? {} : { blackOwnedPercent: 100 }),
                 departmentId: null, status: 'accepted', applicationStatus: 'accepted',
                 submittedAt: ts(daysFromNow(-170 + index * 9)), acceptedAt: ts(acceptedAt), reviewedAt: ts(acceptedAt), reviewedBy: null,
                 interventions: { required, completed }, requiredInterventions: [], complianceDocuments: [], ...swot,
@@ -284,7 +371,7 @@ export const seedIncubators = async ({ db, Timestamp, FieldValue, seedPerson, si
                     ...required.map((item) => ({ interventionId: item.interventionId, title: item.title, areaOfSupport: item.areaOfSupport, executionMode: 'single_session', steps: [] })),
                     // The demo incubator's plans also hold one item not yet assigned, so assigning support (by hand or
                     // through the agent) has something to do. It is never in `required` (those sit at even offsets).
-                    ...(code === 'DEMO' ? [titles[(index + 1) % titles.length]].map((item) => ({ interventionId: slug(item.title), title: item.title, areaOfSupport: item.area, executionMode: 'single_session', steps: [] })) : []),
+                    ...(code === 'DEMO' || zw ? [titles[(index + 1) % titles.length]].map((item) => ({ interventionId: slug(item.title), title: item.title, areaOfSupport: item.area, executionMode: 'single_session', steps: [] })) : []),
                 ],
                 confirmed: true, status: 'Confirmed', confirmedAt,
                 confirmedBy: {
@@ -325,22 +412,23 @@ export const seedIncubators = async ({ db, Timestamp, FieldValue, seedPerson, si
             appointment(`${code.toLowerCase()}-appointment-${index + 1}-held`, daysFromNow(-12 - index, 10), 'completed', { attendance: { [email]: 'present' }, discussionSummary: 'Reviewed progress against the plan and agreed next steps.', completedAt: FieldValue.serverTimestamp() })
             // One appointment today (reception lists today and the next 7 days), the rest in the coming weeks.
             appointment(`${code.toLowerCase()}-appointment-${index + 1}-next`, index === 0 ? daysFromNow(0, 15) : daysFromNow(2 + index * 3, 11), index === 0 ? 'accepted' : 'pending', { attendance: {}, discussionSummary: '' })
-            COMPLIANCE.forEach((item, position) => {
+            compliance.forEach((item, position) => {
                 const state = (index + position) % 4
                 put(`complianceDocuments/${applicationId}-${item.key}`, {
                     participantId, applicationId, programId: programme.id, companyCode: code, key: item.key, type: item.type,
                     currentStatus: ['valid', 'valid', 'pending', 'expired'][state], verificationStatus: ['verified', 'verified', 'unverified', 'verified'][state],
-                    issueDate: day(-300), expiryDate: state === 3 ? day(-10) : day(200), fileName: `${item.key}.pdf`, url: null,
+                    // A file on record for the Zimbabwean hub (emulator only, never opened on camera), so its documents show as uploaded.
+                    issueDate: day(-300), expiryDate: state === 3 ? day(-10) : day(200), fileName: `${item.key}.pdf`, url: zw ? `http://127.0.0.1:9199/v0/b/demo-smartinc.appspot.com/o/seed%2F${item.key}.pdf?alt=media` : null,
                     seededBy: 'emulators', createdAt: FieldValue.serverTimestamp(), updatedAt: FieldValue.serverTimestamp(),
                 })
             })
             if (login) {
-                const profile = { participantName: sme.owner, email: login.email, phone, gender: index % 3 === 1 ? 'Male' : 'Female', province: 'Gauteng', city: 'Johannesburg' }
-                put(`applicantProfiles/${login.uid}`, { uid: login.uid, ...profile, idNumber: 'TEST-ID-9000', seededBy: 'emulators', updatedAt: FieldValue.serverTimestamp() })
+                const profile = { participantName: sme.owner, email: login.email, phone, gender, province, city }
+                put(`applicantProfiles/${login.uid}`, { uid: login.uid, ...profile, idNumber: zw ? '63-1234567-X-42' : 'TEST-ID-9000', seededBy: 'emulators', updatedAt: FieldValue.serverTimestamp() })
                 put(`businessProfiles/${login.uid}`, {
                     ownerUid: login.uid, applicantProfileId: login.uid, businessName: sme.business, participantName: sme.owner, email: login.email, phone,
-                    sector: sme.sector, natureOfBusiness: `${sme.sector} business`, yearsOfTrading: 4, businessAddress: '12 Main Road, Johannesburg',
-                    province: 'Gauteng', city: 'Johannesburg', ownership: { youthOwnedPercent: 50, femaleOwnedPercent: 100, blackOwnedPercent: 100 }, directors: [],
+                    sector: sme.sector, natureOfBusiness: `${sme.sector} business`, yearsOfTrading: 4, businessAddress: place.address,
+                    province, city, ownership: { youthOwnedPercent: 50, femaleOwnedPercent: gender === 'Female' ? 100 : 0, ...(zw ? {} : { blackOwnedPercent: 100 }) }, directors: [],
                     seededBy: 'emulators', updatedAt: FieldValue.serverTimestamp(),
                 })
             }
@@ -350,10 +438,15 @@ export const seedIncubators = async ({ db, Timestamp, FieldValue, seedPerson, si
             const programme = programmes[application.programme]
             put(`applications/${code.toLowerCase()}-pending-${index + 1}`, {
                 businessName: application.business, participantName: application.owner, email: `${slug(application.owner)}@${slug(application.business)}.test`,
-                phone: `+2783${String(2000000 + index * 4111).slice(0, 7)}`, sector: application.sector, gender: 'Female', province: 'Gauteng', city: 'Johannesburg',
+                phone: `${zw ? place.phone : '+2783'}${String(2000000 + index * 4111).slice(0, 7)}`, sector: application.sector, gender: application.gender || 'Female', province: application.province || place.province, city: application.city || place.city,
                 stage: 'Startup', yearsOfTrading: 1, programId: programme.id, programName: programme.name, companyCode: code, departmentId: null,
-                uid: null, userId: null, participantId: null, status: 'pending', applicationStatus: 'pending',
-                submittedAt: ts(daysFromNow(-2 - index)), interventions: { required: [], completed: [] }, requiredInterventions: [], complianceDocuments: [], swot: null,
+                // A real application comes from a signed-up applicant; accepting it makes that account a participant.
+                uid: `${code.toLowerCase()}-applicant-${index + 1}`, userId: `${code.toLowerCase()}-applicant-${index + 1}`, applicantProfileId: `${code.toLowerCase()}-applicant-${index + 1}`, participantId: null, status: 'pending', applicationStatus: 'pending',
+                submittedAt: ts(daysFromNow(-2 - index)), interventions: { required: [], completed: [] }, requiredInterventions: [], swot: null,
+                // What the applicant wrote, the AI review and the documents they uploaded, where the company defines them.
+                motivation: application.motivation || null, challenges: application.challenges || null,
+                ...(application.ai ? { aiScore: application.ai.score, aiRecommendation: application.ai.recommendation, aiJustification: application.ai.justification } : {}),
+                complianceDocuments: (application.documents || []).map((type, documentIndex) => ({ type, url: `http://127.0.0.1:9199/v0/b/demo-smartinc.appspot.com/o/seed%2Fapplication-${index + 1}-${documentIndex + 1}.pdf?alt=media` })),
                 seededBy: 'emulators', createdAt: ts(daysFromNow(-2 - index)), updatedAt: FieldValue.serverTimestamp(),
             })
         })
@@ -393,7 +486,7 @@ export const seedIncubators = async ({ db, Timestamp, FieldValue, seedPerson, si
         }
         // A published LMS course for the first programme of the demo incubator, so its SMEs have something to learn from.
         const firstProgramme = Object.values(programmes)[0]
-        if (code === 'DEMO') put(`courseTemplates/${code.toLowerCase()}-course-cashflow`, {
+        if (code === 'DEMO' || zw) put(`courseTemplates/${code.toLowerCase()}-course-cashflow`, {
             title: 'Cash flow basics for small businesses',
             description: 'Know where your money goes each month, plan for the lean months and keep your books in order.',
             category: 'Financial Literacy', status: 'published', programId: firstProgramme.id, companyCode: code,
