@@ -20,6 +20,7 @@ import type { ConsultantMarketplaceProfile } from '@/types/consultantMarketplace
 import type { AgentDefinition } from '@/types/agentOrchestration'
 import type { ConnectionRequest, ConnectionRequestDeliveryMode, ConnectionRequestStatus, ConnectionRequestUrgency } from '@/types/connectionRequest'
 import '@/styles/consultant.css'
+import { useMoney } from '@/hooks/useMoney'
 import { useLanguage, tr, tEnglish } from '@/providers/LanguageProvider'
 import { singleActionFooter } from '@/components/shared/modalFooter'
 import { ModalActions } from '@/components/shared/ModalActions'
@@ -101,6 +102,8 @@ function ProviderAvatar({ target }: { target: RequestTarget }) {
 }
 export default function ProviderMarketplacePage() {
     const { t } = useLanguage()
+    // Consultants without a currency on their profile charge in the incubator's.
+    const money = useMoney()
     const { user } = useFullIdentity()
     const { message, modal } = App.useApp()
     const navigate = useNavigate()
@@ -190,7 +193,7 @@ export default function ProviderMarketplacePage() {
         return Array.from(new Set(values)).map((value) => ({ label: value, value }))
     }, [requestTarget])
 
-    const currency = requestTarget?.type === 'consultant' ? (requestTarget.profile.currency || 'ZAR') : 'ZAR'
+    const currency = requestTarget?.type === 'consultant' ? (requestTarget.profile.currency || money.currency) : money.currency
 
     const openRequest = (target: RequestTarget) => {
         setRequestTarget(target)
@@ -324,7 +327,7 @@ export default function ProviderMarketplacePage() {
                     deliveryMode: 'no_preference',
                     preferredStartDate: dayjs().add(7, 'day').format('YYYY-MM-DD'),
                     urgency: 'normal',
-                    currency: group.target.type === 'consultant' ? group.target.profile.currency || 'ZAR' : 'ZAR',
+                    currency: group.target.type === 'consultant' ? group.target.profile.currency || money.currency : money.currency,
                     note: [
                         titles.length === 1 ? tEnglish('I’d like help with this step from my plan:') : tEnglish('I’d like help with these steps from my plan:'),
                         ...titles.map((title) => `• ${title}`),
@@ -468,7 +471,7 @@ export default function ProviderMarketplacePage() {
         const rates = profile.services.map((service) => service.rate).filter((rate) => rate > 0)
         const modes = [...new Set(profile.services.map((service) => service.deliveryMode).filter(Boolean))]
         return [
-            rates.length ? t('From {rate} / day', undefined, { rate: formatMoney(Math.min(...rates), profile.currency || 'ZAR') }) : '',
+            rates.length ? t('From {rate} / day', undefined, { rate: formatMoney(Math.min(...rates), profile.currency || money.currency) }) : '',
             profile.province || profile.operatingLocation,
             modes.map(modeLabel).join(' / '),
         ].filter(Boolean).join(' · ')
@@ -740,7 +743,7 @@ export default function ProviderMarketplacePage() {
                         <Descriptions size="small" column={1} bordered>
                             <Descriptions.Item label={t('You selected')}>{targetNameOf(requestTarget)}</Descriptions.Item>
                             {requestTarget.type === 'consultant' && requestTarget.profile.services.length > 0 && (
-                                <Descriptions.Item label={t('Day rate from')}>{currency} {requestTarget.profile.services[0].rate.toLocaleString()}</Descriptions.Item>
+                                <Descriptions.Item label={t('Day rate from')}>{formatMoney(requestTarget.profile.services[0].rate, currency)}</Descriptions.Item>
                             )}
                         </Descriptions>
 

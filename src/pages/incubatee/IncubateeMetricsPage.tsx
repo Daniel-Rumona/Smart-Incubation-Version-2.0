@@ -22,6 +22,7 @@ import type Highcharts from 'highcharts'
 import { auth, db, storage } from '@/firebase'
 import DashboardPage from '@/components/shared/DashboardPage'
 import { ThemedHighcharts } from '@/components/shared/ThemedHighcharts'
+import { useMoney } from '@/hooks/useMoney'
 import { tr, useLanguage } from '@/providers/LanguageProvider'
 import '@/styles/monthly-performance.css'
 
@@ -87,7 +88,6 @@ const dateFrom = (value: unknown): Dayjs | null => {
 }
 const numberOrNull = (value: unknown): number | null =>
     value === undefined || value === null || value === '' || !Number.isFinite(Number(value)) ? null : Number(value)
-const money = (value: number | null | undefined) => value == null ? 'Not reported' : `R${value.toLocaleString('en-ZA', { maximumFractionDigits: 0 })}`
 const count = (value: number | null | undefined) => value == null ? 'Not reported' : value.toLocaleString('en-ZA')
 const monthWindow = (from: Dayjs, to: Dayjs) => {
     const result: string[] = []
@@ -164,6 +164,9 @@ const MetricTile = ({ title, value, icon, hint, trend }: {
 
 export const MonthlyPerformanceForm: React.FC = () => {
     useLanguage()
+    // Revenue in the incubator's currency: R12 500, US$12,500, ZiG 12,500.
+    const currency = useMoney()
+    const money = (value: number | null | undefined) => value == null ? 'Not reported' : `${currency.prefix}${currency.amount(value)}`
     const { message } = App.useApp()
     const { token } = theme.useToken()
     const bp = useBreakpoint()
@@ -272,7 +275,7 @@ export const MonthlyPerformanceForm: React.FC = () => {
     const revenueChart: Highcharts.Options = {
         ...chartBase, chart: { ...chartBase.chart, type: 'areaspline' },
         yAxis: { title: { text: undefined }, min: 0 },
-        tooltip: { shared: true, valuePrefix: 'R', valueDecimals: 0 },
+        tooltip: { shared: true, valuePrefix: currency.prefix, valueDecimals: 0 },
         plotOptions: { areaspline: { fillOpacity: 0.1, marker: { enabled: false } } },
         series: [{ type: 'areaspline', name: tr('Revenue'), data: timeline.map(m => m.revenue) }],
     }
@@ -425,7 +428,7 @@ export const MonthlyPerformanceForm: React.FC = () => {
 
             {view === 'overview' && <div className="mp-content-grid">
                 <div className="mp-main-stack">
-                    {chartPanel('Revenue over time', 'Monthly turnover (ZAR)', revenueChart, <DollarCircleOutlined />)}
+                    {chartPanel('Revenue over time', `Monthly turnover (${currency.code})`, revenueChart, <DollarCircleOutlined />)}
                     <Card className="mp-panel" title={tr('Recent reports')} extra={<Button type="link" onClick={() => setView('history')}>{tr('View all')} <ArrowRightOutlined /></Button>}>
                         {visible.length ? visible.slice(0, 4).map(historicRow) : <Empty description={tr('No reports in this period')} />}
                     </Card>
@@ -455,7 +458,7 @@ export const MonthlyPerformanceForm: React.FC = () => {
             </Card>}
 
             {view === 'analytics' && <div className="mp-chart-grid">
-                {chartPanel('Revenue trend', 'Monthly turnover (ZAR)', revenueChart, <DollarCircleOutlined />)}
+                {chartPanel('Revenue trend', `Monthly turnover (${currency.code})`, revenueChart, <DollarCircleOutlined />)}
                 {chartPanel('Employee composition', 'Permanent and temporary', employeeChart, <TeamOutlined />)}
                 <div className="mp-chart-wide">{chartPanel('Orders and new customers', 'Monthly activity', customerChart, <ShopOutlined />)}</div>
             </div>}
@@ -509,7 +512,7 @@ export const MonthlyPerformanceForm: React.FC = () => {
                     {selectedSections.includes('revenue') && <div className="mp-form-section"><div className="mp-form-section-title"><DollarCircleOutlined /> {tr('Revenue')}</div>
                         {/* The amount and its evidence side by side; the attached files are listed underneath both. */}
                         <div className="mp-amount-evidence">
-                            <Form.Item label={tr('Turnover for this month (R)')} name="revenue" rules={[{ required: true, message: tr('Enter this month’s revenue') }]}><InputNumber className="mp-input" min={0} precision={2} controls={false} placeholder="0.00" /></Form.Item>
+                            <Form.Item label={tr('Turnover for this month ({currency})', undefined, { currency: currency.prefix.trim() })} name="revenue" rules={[{ required: true, message: tr('Enter this month’s revenue') }]}><InputNumber className="mp-input" min={0} precision={2} controls={false} placeholder="0.00" /></Form.Item>
                             <Form.Item name="revenueProof" label={tr('Bank statement / revenue evidence')} valuePropName="fileList" getValueFromEvent={event => Array.isArray(event) ? event : event?.fileList} rules={[{
                                 validator: async (_, value) => {
                                     const hasOld = Boolean(recordMap.get(form.getFieldValue('monthKey'))?.revenueProofUrls?.length)

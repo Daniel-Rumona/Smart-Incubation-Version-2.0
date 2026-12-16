@@ -13,7 +13,7 @@ import { useSystemSettings } from '@/contexts/SystemSettingsContext'
 import { getFunderSummary } from '@/services/clientRevenueService'
 import { useRegisterAgentPageContext } from '@/shared/hooks/useRegisterAgentPageContext'
 import { useLanguage } from '@/providers/LanguageProvider'
-import { rand } from '@/utils/trainingFormat'
+import { useMoney } from '@/hooks/useMoney'
 import type { ClientFunderSummary } from '@/types/clientRevenue'
 
 /**
@@ -23,6 +23,7 @@ import type { ClientFunderSummary } from '@/types/clientRevenue'
  */
 export default function TrainingHomePage() {
     const { t } = useLanguage()
+    const money = useMoney()
     const { settings } = useSystemSettings()
     const navigate = useNavigate()
     const esgOn = settings[CLIENT_MODULES.esgReporting.setting] === true
@@ -40,7 +41,7 @@ export default function TrainingHomePage() {
         title: { text: undefined },
         xAxis: { categories: summary.revenue.byMonth.map((item) => dayjs(`${item.month}-01`).format('MMM YY')) },
         yAxis: { title: { text: undefined }, min: 0 },
-        tooltip: { shared: true, valuePrefix: 'R ' },
+        tooltip: { shared: true, valuePrefix: money.spacedPrefix },
         legend: { enabled: esgOn },
         plotOptions: { column: { stacking: 'normal' } },
         series: [
@@ -48,7 +49,7 @@ export default function TrainingHomePage() {
             ...(esgOn ? [{ type: 'column', name: t('ESG reporting'), data: summary.revenue.byMonth.map((item) => item.esgReporting) }] : []),
             { type: 'column', name: t('Other'), data: summary.revenue.byMonth.map((item) => item.other), showInLegend: false },
         ],
-    }) as Highcharts.Options : null, [esgOn, summary, t])
+    }) as Highcharts.Options : null, [esgOn, money, summary, t])
 
     const learnersChart = useMemo(() => summary ? ({
         chart: { type: 'column', height: 280 },
@@ -90,7 +91,7 @@ export default function TrainingHomePage() {
                     <DashboardMetricCard loading={loading} icon={<SafetyCertificateOutlined />} label={t('Pass rate')} value={passRate !== null && passRate !== undefined ? `${passRate}%` : '—'} onClick={() => navigate('/training/classes')} />
                 </Col>
                 <Col xs={12} lg={6}>
-                    <DashboardMetricCard loading={loading} icon={<RiseOutlined />} label={t('Revenue this year')} mobileTitle={t('Revenue')} value={summary ? rand(summary.revenue.thisYear) : '—'} onClick={() => navigate('/training/revenue')} />
+                    <DashboardMetricCard loading={loading} icon={<RiseOutlined />} label={t('Revenue this year')} mobileTitle={t('Revenue')} value={summary ? money(summary.revenue.thisYear) : '—'} onClick={() => navigate('/training/revenue')} />
                 </Col>
                 <Col xs={12} lg={6}>
                     <DashboardMetricCard loading={loading} icon={<BankOutlined />} label={t('Client organisations')} mobileTitle={t('Organisations')} value={summary ? summary.organisations.length : '—'} />

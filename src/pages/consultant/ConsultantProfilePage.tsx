@@ -17,10 +17,12 @@ import { consultantProfileChecks, diallingCodeForCountry, expectedPhoneLengthFor
 import '@/styles/consultant.css'
 import { providersForCountry } from '@/config/phoneProviders'
 import { useLanguage, tr } from '@/providers/LanguageProvider'
+import { currencyCodeLabel } from '@/utils/money'
 
 const SUPPORTED_COUNTRIES = [
     { value: 'South Africa', currencies: ['ZAR'], Icon: EnvironmentOutlined, get detail() { return tr('South African Rand') } },
-    { value: 'Zimbabwe', currencies: ['ZWL', 'ZAR', 'USD'], Icon: GlobalOutlined, get detail() { return tr('Zimbabwean Dollar') } },
+    // Most business in Zimbabwe is in US dollars; ZiG (ISO ZWG) replaced the Zimbabwean dollar (ZWL) in 2024.
+    { value: 'Zimbabwe', currencies: ['USD', 'ZWG', 'ZAR'], Icon: GlobalOutlined, get detail() { return tr('US dollar or ZiG') } },
 ] as const
 const WEEK_DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday']
 // The week overview reads Monday first, the way people plan a working week.
@@ -364,7 +366,7 @@ function ConsultantMarketplaceProfileForm() {
                                             </Col>
                                             <Col xs={24} md={12}>
                                                 {/* Daily rate is the only unit, so it's stated rather than offered as a one-option choice. */}
-                                                <InputNumber min={0} value={service.rate} style={{ width: '100%' }} addonBefore={profile.currency || t('Rate')} addonAfter={t('per day')} onChange={(value) => updateService(service.id, { rate: Number(value) || 0 })} />
+                                                <InputNumber min={0} value={service.rate} style={{ width: '100%' }} addonBefore={profile.currency ? currencyCodeLabel(profile.currency) : t('Rate')} addonAfter={t('per day')} onChange={(value) => updateService(service.id, { rate: Number(value) || 0 })} />
                                             </Col>
                                         </Row>
                                     </Card>
@@ -483,10 +485,10 @@ function ConsultantMarketplaceProfileForm() {
                             <Col className="consultant-field-location" xs={24} md={12}>
                                 <Form.Item label={t('Daily-rate currency')} required>
                                     {currencies.length > 1
-                                        ? <Segmented block value={profile.currency} onChange={(currency) => update({ currency: String(currency) })} options={currencies.map((currency) => ({ value: currency, label: currency }))} />
+                                        ? <Segmented block value={profile.currency} onChange={(currency) => update({ currency: String(currency) })} options={currencies.map((currency) => ({ value: currency, label: currencyCodeLabel(currency) }))} />
                                         // With one currency there's nothing to choose, so it's stated.
                                         : currencies.length === 1
-                                            ? <div className="consultant-profile-fixed-value"><BankOutlined /> {currencies[0]}</div>
+                                            ? <div className="consultant-profile-fixed-value"><BankOutlined /> {currencyCodeLabel(currencies[0])}</div>
                                             : <div className="consultant-profile-choice-empty">{t('Choose a country to set your currency.')}</div>}
                                 </Form.Item>
                             </Col>

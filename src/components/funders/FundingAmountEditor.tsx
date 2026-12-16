@@ -3,16 +3,17 @@ import { App, Button, Flex, InputNumber, Popover, Typography } from 'antd'
 import { EditOutlined } from '@ant-design/icons'
 import { useLanguage } from '@/providers/LanguageProvider'
 import { funderOrgErrorMessage, setLinkFunding, type FunderLink } from '@/services/funderOrganisationsService'
-import { formatCurrencyZAR } from '@/services/smePerformanceMetrics'
+import { useMoney } from '@/hooks/useMoney'
 
 /**
- * The funding committed to one programme link (rand), shown inline with a small editor. Either side can set it: the
+ * The funding committed to one programme link (in the incubator's currency), shown inline with a small editor. Either side can set it: the
  * implementor in a programme's funders, the funder in "Programmes you fund". The Impact page totals it and works out
  * the cost per job and per SME from it.
  */
 export default function FundingAmountEditor({ link }: { link: FunderLink }) {
   const { t } = useLanguage()
   const { message } = App.useApp()
+  const money = useMoney()
   const [open, setOpen] = useState(false)
   const [value, setValue] = useState<number | null>(link.fundingAmount)
   const [saving, setSaving] = useState(false)
@@ -42,14 +43,14 @@ export default function FundingAmountEditor({ link }: { link: FunderLink }) {
           onChange={(next) => setValue(typeof next === 'number' ? next : null)}
           min={0}
           step={10000}
-          prefix="R"
+          prefix={money.prefix}
           style={{ width: '100%' }}
-          formatter={(raw) => (raw === undefined || raw === null || String(raw) === '' ? '' : Number(raw).toLocaleString('en-ZA'))}
+          formatter={(raw) => (raw === undefined || raw === null || String(raw) === '' ? '' : money.amount(Number(raw)))}
           parser={(raw) => Number(String(raw || '').replace(/[^0-9.]/g, '')) || 0}
-          placeholder="2 500 000"
-          aria-label={t('Funding committed, in rand')}
+          placeholder={money.amount(2500000)}
+          aria-label={t('Funding committed, in {currency}', undefined, { currency: money.noun })}
         />
-        <Typography.Text type="secondary" style={{ fontSize: 12 }}>{t('The total for this programme, in rand. The Impact page uses it for cost per job and per SME.')}</Typography.Text>
+        <Typography.Text type="secondary" style={{ fontSize: 12 }}>{t('The total for this programme, in {currency}. The Impact page uses it for cost per job and per SME.', undefined, { currency: money.noun })}</Typography.Text>
         <Flex justify="flex-end" gap={8}>
           {link.fundingAmount !== null && <Button size="small" onClick={() => void save(null)} loading={saving}>{t('Clear')}</Button>}
           <Button size="small" type="primary" disabled={value === null} loading={saving} onClick={() => void save(value)}>{t('Save')}</Button>
@@ -57,7 +58,7 @@ export default function FundingAmountEditor({ link }: { link: FunderLink }) {
       </Flex>}
     >
       <Button type="link" size="small" className="funder-funding-link" icon={<EditOutlined />}>
-        {link.fundingAmount === null ? t('Add funding amount') : t('Funding: {amount}', undefined, { amount: formatCurrencyZAR(link.fundingAmount) })}
+        {link.fundingAmount === null ? t('Add funding amount') : t('Funding: {amount}', undefined, { amount: money(link.fundingAmount, { compact: 'auto' }) })}
       </Button>
     </Popover>
   )

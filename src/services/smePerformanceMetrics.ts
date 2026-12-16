@@ -1,4 +1,5 @@
 import dayjs, { type Dayjs } from 'dayjs'
+import { formatMoney } from '@/utils/money'
 
 /*
  * Shared revenue/employee analytics helpers, factored out of SmeMetricsPage so the Reports
@@ -161,13 +162,11 @@ export const employeesInRange = (row: PerformanceSourceRow, range: [Dayjs, Dayjs
   return !anchor || !anchor.isAfter(range[1], 'day') ? getEmployeeFallback(row) : 0
 }
 
-export const formatCurrencyZAR = (value: number) =>
-  new Intl.NumberFormat('en-ZA', {
-    style: 'currency',
-    currency: 'ZAR',
-    maximumFractionDigits: 0,
-    notation: Math.abs(value) >= 1000000 ? 'compact' : 'standard',
-  }).format(value)
+/**
+ * @deprecated Always rand. Pages use `useMoney()` (the incubator's own currency); this stays for anything that
+ * must be rand regardless and delegates to the shared helper in src/utils/money.ts.
+ */
+export const formatCurrencyZAR = (value: number) => formatMoney(value, { currency: 'ZAR', compact: 'auto' })
 
 export const formatMetricNumber = (value: number) => new Intl.NumberFormat('en-ZA', { maximumFractionDigits: 0 }).format(value)
 

@@ -3,6 +3,7 @@ import {
   WEEKS_AHEAD, WEEKS_BACK, applyMoves, availableMoves, rankMoves, readinessOn, readyWeek, timeline, upcomingEvents, type TwinEvent, type TwinWeek,
 } from '@/utils/digitalTwin'
 import { READY_SCORE } from '@/utils/readiness'
+import { formatMoney } from '@/utils/money'
 
 /**
  * What the twin screen (src/components/twin/TwinScreen.tsx) shows, whatever the business: an SME on the incubation
@@ -77,7 +78,8 @@ const LOCALE = 'en-ZA'
 const TZ = 'Africa/Johannesburg'
 export const longDate = (date: Date) => date.toLocaleDateString(LOCALE, { day: 'numeric', month: 'long', year: 'numeric', timeZone: TZ })
 export const shortDate = (date: Date) => date.toLocaleDateString(LOCALE, { day: 'numeric', month: 'short', timeZone: TZ })
-export const money = (value: number) => `R ${Math.round(value).toLocaleString(LOCALE)}`
+/** In the signed-in company's currency: R 12 500, US$12,500. */
+export const money = (value: number) => formatMoney(Math.round(value))
 export const signed = (value: number) => `${value > 0 ? '+' : ''}${value}`
 export const share = (part: number, whole: number) => (whole ? Math.round((part / whole) * 100) : 0)
 export const weekDate = (now: Date, offset: number) => new Date(now.getTime() + offset * 7 * 86_400_000)

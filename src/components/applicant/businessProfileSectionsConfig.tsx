@@ -18,6 +18,8 @@ export type SectionField = {
     joinWith?: FieldName
     /** Hidden once directors are captured, because the directors section shows it instead. */
     fromDirectors?: boolean
+    /** South African only (B-BBEE): hidden for incubators in another country. */
+    southAfricaOnly?: boolean
 }
 
 export type BusinessProfileSectionKey = 'personal' | 'business' | 'directors' | 'compliance' | 'location'
@@ -41,7 +43,7 @@ export const BUSINESS_PROFILE_SECTIONS: { key: BusinessProfileSectionKey, title:
         fields: [
             { name: 'registrationStatus', label: 'Registration', kind: 'label', joinWith: 'registrationNumber' },
             { name: 'dateOfRegistration', label: 'Date registered', kind: 'date' },
-            { name: 'beeLevel', label: 'B-BBEE level' },
+            { name: 'beeLevel', label: 'B-BBEE level', southAfricaOnly: true },
             { name: 'blackOwnedPercent', label: 'Black-owned %', fromDirectors: true },
             { name: 'femaleOwnedPercent', label: 'Female-owned %', fromDirectors: true },
             { name: 'youthOwnedPercent', label: 'Youth-owned %', fromDirectors: true },

@@ -3,6 +3,7 @@ import { getFunctions, httpsCallable } from 'firebase/functions'
 import { firebaseApp, getFirebaseDb } from '@/config/firebase'
 import { isPlatformAdmin, isPlatformOwnerStaff, PLATFORM_OWNER_CODE } from '@/services/companiesService'
 import type { FullIdentity } from '@/types/identity'
+import { getActiveCurrency } from '@/utils/money'
 import type {
   ConnectionMessage,
   ConnectionParty,
@@ -99,7 +100,8 @@ export const createConnectionRequest = async (input: CreateConnectionRequestInpu
     engagementDays: input.engagementDays ?? null,
     urgency: input.urgency ?? 'normal',
     budget: input.budget ?? null,
-    currency: input.currency || 'ZAR',
+    // The incubator's currency when the request doesn't name one (rand unless the company chose another).
+    currency: input.currency || getActiveCurrency(),
     note: input.note?.trim() || null,
     ...(input.planSteps?.length ? { planSteps: input.planSteps } : {}),
     status: 'pending' satisfies ConnectionRequestStatus,

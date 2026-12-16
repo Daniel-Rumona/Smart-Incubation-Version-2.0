@@ -16,7 +16,7 @@ import { getFunderSummary, inviteFunder, listFunders, listTrainingFunders, saveT
 import { useRegisterAgentPageContext } from '@/shared/hooks/useRegisterAgentPageContext'
 import { trainingAiAvailable, writeFunderSummary } from '@/services/trainingAiService'
 import { useLanguage } from '@/providers/LanguageProvider'
-import { rand } from '@/utils/trainingFormat'
+import { useMoney } from '@/hooks/useMoney'
 import type { ClientFunderSummary, TrainingFunder, TrainingFunderAccount } from '@/types/clientRevenue'
 
 type FunderFormValues = { name: string, contactName: string, contactEmail: string, giveAccess?: boolean }
@@ -126,6 +126,7 @@ const Funders = ({ funders, accounts, onChanged, showEsg }: { funders: TrainingF
 
 export default function FunderReportPage() {
     const { t } = useLanguage()
+    const money = useMoney()
     const { user } = useFullIdentity()
     const { settings } = useSystemSettings()
     const [summary, setSummary] = useState<ClientFunderSummary | null>()
@@ -162,15 +163,15 @@ export default function FunderReportPage() {
         chart: { type: 'column', height: 260 },
         title: { text: undefined },
         xAxis: { categories: summary.revenue.byMonth.map((item) => dayjs(`${item.month}-01`).format('MMM YY')) },
-        yAxis: { title: { text: 'ZAR' }, min: 0 },
-        tooltip: { shared: true, valuePrefix: 'R ' },
+        yAxis: { title: { text: money.code }, min: 0 },
+        tooltip: { shared: true, valuePrefix: money.spacedPrefix },
         plotOptions: { column: { stacking: 'normal' } },
         series: [
             { type: 'column', name: t('Training'), data: summary.revenue.byMonth.map((item) => item.training) },
             ...(showEsg ? [{ type: 'column', name: t('ESG reporting'), data: summary.revenue.byMonth.map((item) => item.esgReporting) }] : []),
             { type: 'column', name: t('Other'), data: summary.revenue.byMonth.map((item) => item.other) },
         ],
-    }) as Highcharts.Options : null, [showEsg, summary, t])
+    }) as Highcharts.Options : null, [money, showEsg, summary, t])
 
     const trainingChart = useMemo(() => summary ? ({
         chart: { type: 'column', height: 260 },
@@ -274,8 +275,8 @@ export default function FunderReportPage() {
                 </Card>
             )}
             <Row gutter={[14, 14]} className="dashboard-metrics-row">
-                <Col xs={12} lg={6}><DashboardMetricCard loading={!summary} icon={<RiseOutlined />} label={t('Revenue, last 12 months')} mobileTitle={t('Revenue')} value={rand(summary?.revenue.last12Months || 0)} /></Col>
-                <Col xs={12} lg={6}><DashboardMetricCard loading={!summary} icon={<WalletOutlined />} label={t('Paid · outstanding')} value={`${rand(summary?.revenue.paid || 0)} · ${rand(summary?.revenue.outstanding || 0)}`} /></Col>
+                <Col xs={12} lg={6}><DashboardMetricCard loading={!summary} icon={<RiseOutlined />} label={t('Revenue, last 12 months')} mobileTitle={t('Revenue')} value={money(summary?.revenue.last12Months || 0)} /></Col>
+                <Col xs={12} lg={6}><DashboardMetricCard loading={!summary} icon={<WalletOutlined />} label={t('Paid · outstanding')} value={`${money(summary?.revenue.paid || 0)} · ${money(summary?.revenue.outstanding || 0)}`} /></Col>
                 <Col xs={12} lg={6}><DashboardMetricCard loading={!summary} icon={<TeamOutlined />} label={t('Learners trained')} value={summary?.training.learners ?? 0} /></Col>
                 <Col xs={12} lg={6}><DashboardMetricCard loading={!summary} icon={<SafetyCertificateOutlined />} label={t('Certified (pass rate)')} mobileTitle={t('Certified')} value={`${summary?.training.learnersCertified ?? 0}${summary?.training.passRatePct !== null && summary?.training.passRatePct !== undefined ? ` (${summary.training.passRatePct}%)` : ''}`} /></Col>
                 <Col xs={12} lg={6}><DashboardMetricCard loading={!summary} icon={<WomanOutlined />} label={t('Women trained')} mobileTitle={t('Women')} value={`${people?.female ?? 0}${share(people?.female || 0)}`} /></Col>
@@ -303,12 +304,12 @@ export default function FunderReportPage() {
                         <Card title={t('Businesses')} style={{ height: '100%' }}>
                             <Space orientation="vertical" size={6}>
                                 <Typography.Text>{t('Details given: {count} of {total} businesses', undefined, { count: summary.businesses.withDetails, total: summary.organisations.length })}</Typography.Text>
-                                <Typography.Text>{t('Combined baseline revenue: {amount}', undefined, { amount: rand(summary.businesses.baselineRevenue) })}</Typography.Text>
+                                <Typography.Text>{t('Combined baseline revenue: {amount}', undefined, { amount: money(summary.businesses.baselineRevenue) })}</Typography.Text>
                                 <Typography.Text>{t('Employees: {count}', undefined, { count: summary.businesses.employees })}</Typography.Text>
                                 {summary.businesses.withLatestFigures > 0 && summary.businesses.revenueGrowthPct !== null && (
                                     <Typography.Text strong>
                                         {t('Revenue now: {amount} a year ({change} on their baseline, from {count} with figures since)', undefined, {
-                                            amount: rand(summary.businesses.latestRevenue),
+                                            amount: money(summary.businesses.latestRevenue),
                                             change: `${summary.businesses.revenueGrowthPct > 0 ? '+' : ''}${summary.businesses.revenueGrowthPct}%`,
                                             count: summary.businesses.withLatestFigures,
                                         })}
@@ -335,7 +336,7 @@ export default function FunderReportPage() {
                         { title: t('Learners trained'), dataIndex: 'learners', align: 'center' },
                         { title: t('Certified'), dataIndex: 'certified', align: 'center' },
                         ...(showEsg ? [{ title: t('ESG reports'), dataIndex: 'esgReports', align: 'center' as const }] : []),
-                        { title: t('Revenue (12 months)'), dataIndex: 'revenue', align: 'right', render: (value: number) => rand(value) },
+                        { title: t('Revenue (12 months)'), dataIndex: 'revenue', align: 'right', render: (value: number) => money(value) },
                     ]}
                 />
             </Card>

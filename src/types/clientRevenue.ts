@@ -1,6 +1,6 @@
 /**
  * The client-module company's own income (awareness training and ESG reporting), recorded by its staff, and the
- * read-only summary its funder sees. Amounts are in rand.
+ * read-only summary its funder sees. Amounts are in the training company's currency (rand unless it chose another).
  */
 
 export type RevenueService = 'training' | 'esg_reporting' | 'other'

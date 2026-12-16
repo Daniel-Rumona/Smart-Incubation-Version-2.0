@@ -44,6 +44,7 @@ import DashboardMetricCard from '@/components/shared/DashboardMetricCard'
 import { ThemedHighcharts } from '@/components/shared/ThemedHighcharts'
 import { useActiveProgramId } from '@/hooks/useActiveProgramId'
 import { useFullIdentity } from '@/hooks/useFullIdentity'
+import { useMoney } from '@/hooks/useMoney'
 import { useRegisterAgentPageContext } from '@/context/AgentPageContext'
 import { listComplianceRows } from '@/services/complianceService'
 import { matchesActiveProgram } from '@/services/workspaceProgramsService'
@@ -675,14 +676,6 @@ const buildSmeImpactBuckets = (rows: ParticipantRow[], range: [Dayjs, Dayjs] | n
     })
 }
 
-const formatCompactCurrency = (value: number) =>
-    new Intl.NumberFormat('en-ZA', {
-        style: 'currency',
-        currency: 'ZAR',
-        maximumFractionDigits: 0,
-        notation: Math.abs(value) >= 1000000 ? 'compact' : 'standard',
-    }).format(value)
-
 const buildInterventionBuckets = (range: [Dayjs, Dayjs] | null): InterventionBucket[] => {
     if (!range) return []
 
@@ -771,6 +764,8 @@ const isCarriedOverIntoBucket = (
 
 export default function OperationsDashboard() {
     const { t } = useLanguage()
+    // SME revenue in the incubator's currency, short from a million: R 950 000, US$2.4M.
+    const formatCompactCurrency = useMoney().compact
     const navigate = useNavigate()
     const { token } = theme.useToken()
     const { activeProgramId, isAllPrograms } = useActiveProgramId()

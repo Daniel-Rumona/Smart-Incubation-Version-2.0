@@ -7,6 +7,8 @@ import type { ApplicantProfileFormValues } from '@/pages/applicant/ApplicantProf
 import type { BusinessDirector } from '@/types/applicant'
 import { reconcilePrimaryDirector, ownershipForDirectors } from '@/utils/primaryDirector'
 import { useLanguage, tr } from '@/providers/LanguageProvider'
+import { useCountry } from '@/hooks/useMoney'
+import { provincesFor } from '@/config/region'
 
 const genderOptions = [
     { value: 'Male', get label() { return tr('Male') }, Icon: ManOutlined },
@@ -48,18 +50,6 @@ const sectors = [
     'Other',
 ]
 
-const provinces = [
-    'Eastern Cape',
-    'Free State',
-    'Gauteng',
-    'KwaZulu-Natal',
-    'Limpopo',
-    'Mpumalanga',
-    'Northern Cape',
-    'North West',
-    'Western Cape',
-]
-
 const selectFilter = (input: string, option?: { label?: string; value?: string }) =>
     String(option?.label ?? option?.value ?? '').toLowerCase().includes(input.toLowerCase())
 
@@ -73,6 +63,19 @@ function isValidZARegistration(value?: string) {
     return /^\d{4}\/\d{6}\/\d{2}$/.test(value) || /^[A-Za-z0-9\-/ ]{4,30}$/.test(value)
 }
 
+// Zimbabwe: a national ID such as 63-123456 A 78, written with or without spaces and dashes.
+function isValidZimbabweanID(value?: string) {
+    if (!value) return true
+    return /^[A-Za-z0-9 -]{6,20}$/.test(value.trim())
+}
+
+// Zimbabwe: the Registrar of Companies number or a ZIMRA BP number, in whatever form the business has it.
+function isValidZWRegistration(value?: string) {
+    if (!value) return true
+    const length = value.trim().length
+    return length >= 3 && length <= 30
+}
+
 type ApplicantProfileManualFormProps = {
     activeStep: number
     email?: string
@@ -83,6 +86,8 @@ type ApplicantProfileManualFormProps = {
 
 export default function ApplicantProfileManualForm({ activeStep, email, showDirectors = true, primaryDirectorUid = '' }: ApplicantProfileManualFormProps) {
     const { t } = useLanguage()
+    // Company details follow the incubator's country (companies/{code}.country): South Africa unless it is Zimbabwe.
+    const { country, isZimbabwe, localPhoneExample } = useCountry()
     const form = Form.useFormInstance<ApplicantProfileFormValues>()
     const registrationStatus = Form.useWatch('registrationStatus', form)
     const registrationFieldsDisabled = registrationStatus === 'not_registered'
@@ -136,16 +141,23 @@ export default function ApplicantProfileManualForm({ activeStep, email, showDire
                             label={t('ID number')}
                             rules={[
                                 { required: true, message: t('ID number is required') },
-                                {
+                                isZimbabwe ? {
+                                    validator: (_, value) =>
+                                        isValidZimbabweanID(value)
+                                            ? Promise.resolve()
+                                            : Promise.reject(new Error(t('Enter a valid Zimbabwean ID number, e.g. 63-123456 A 78'))),
+                                } : {
                                     validator: (_, value) =>
                                         isValidSouthAfricanID(value)
                                             ? Promise.resolve()
                                             : Promise.reject(new Error('Enter a valid 13 digit South African ID number')),
                                 },
                             ]}
-                            getValueFromEvent={(event) => event.target.value.replace(/\D/g, '').slice(0, 13)}
+                            getValueFromEvent={isZimbabwe ? undefined : (event) => event.target.value.replace(/\D/g, '').slice(0, 13)}
                         >
-                            <Input inputMode="numeric" maxLength={13} placeholder={t('e.g. 9001015009087')} />
+                            {isZimbabwe
+                                ? <Input maxLength={20} placeholder={t('e.g. 63-123456 A 78')} />
+                                : <Input inputMode="numeric" maxLength={13} placeholder={t('e.g. 9001015009087')} />}
                         </Form.Item>
                     </Col>
                     <Col xs={24} md={8}>
@@ -190,7 +202,7 @@ export default function ApplicantProfileManualForm({ activeStep, email, showDire
                 <Row gutter={[12, 12]} style={{ marginTop: 16 }}>
                     <Col xs={24} md={8}>
                         <Form.Item name="phone" label={t('Phone number')} rules={[{ required: true }]}>
-                            <Input inputMode="tel" placeholder={t('e.g. 082 123 4567')} />
+                            <Input inputMode="tel" placeholder={t('e.g. {example}', undefined, { example: localPhoneExample })} />
                         </Form.Item>
                     </Col>
                     <Col xs={24} md={8}>
@@ -311,9 +323,15 @@ export default function ApplicantProfileManualForm({ activeStep, email, showDire
                         <Form.Item
                             name="registrationNumber"
                             label={t('Registration number')}
+                            extra={isZimbabwe ? t('From the Registrar of Companies, or your ZIMRA BP number') : undefined}
                             rules={[
                                 { required: registrationStatus === 'registered', message: tr('Registration number is required when registered') },
-                                {
+                                isZimbabwe ? {
+                                    validator: (_, value) =>
+                                        isValidZWRegistration(value)
+                                            ? Promise.resolve()
+                                            : Promise.reject(new Error(t('Enter between 3 and 30 characters'))),
+                                } : {
                                     validator: (_, value) =>
                                         isValidZARegistration(value)
                                             ? Promise.resolve()
@@ -321,7 +339,7 @@ export default function ApplicantProfileManualForm({ activeStep, email, showDire
                                 },
                             ]}
                         >
-                            <Input placeholder={t('e.g. 2024/123456/07')} disabled={registrationFieldsDisabled} />
+                            <Input placeholder={isZimbabwe ? t('e.g. 1234/2019') : t('e.g. 2024/123456/07')} maxLength={isZimbabwe ? 30 : undefined} disabled={registrationFieldsDisabled} />
                         </Form.Item>
                     </Col>
                     <Col xs={24} md={12}>
@@ -338,7 +356,8 @@ export default function ApplicantProfileManualForm({ activeStep, email, showDire
                             <InputNumber min={0} style={{ width: '100%' }} />
                         </Form.Item>
                     </Col>
-                    <Col xs={24} md={8}>
+                    {/* B-BBEE is South African law; Zimbabwean incubators don't ask for it. */}
+                    {!isZimbabwe && <Col xs={24} md={8}>
                         <Form.Item name="beeLevel" label={t('B-BBEE level')}>
                             <Select
                                 allowClear
@@ -346,7 +365,7 @@ export default function ApplicantProfileManualForm({ activeStep, email, showDire
                                 options={['Level 1', 'Level 2', 'Level 3', 'Level 4', 'Level 5', 'Level 6', 'Level 7', 'Level 8', 'Not sure'].map((value) => ({ value, label: value }))}
                             />
                         </Form.Item>
-                    </Col>
+                    </Col>}
                 </Row>
             </section>
         )
@@ -362,7 +381,7 @@ export default function ApplicantProfileManualForm({ activeStep, email, showDire
                             allowClear
                             placeholder={t('Select province')}
                             filterOption={selectFilter}
-                            options={provinces.map((province) => ({ value: province, label: province }))}
+                            options={provincesFor(country).map((province) => ({ value: province, label: province }))}
                         />
                     </Form.Item>
                 </Col>

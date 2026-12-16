@@ -23,6 +23,7 @@ import { ThemedHighcharts } from '@/components/shared/ThemedHighcharts'
 import { CHART_COLORS } from '@/config/chartPalette'
 import { useActiveProgramId } from '@/hooks/useActiveProgramId'
 import { useFullIdentity } from '@/hooks/useFullIdentity'
+import { useMoney } from '@/hooks/useMoney'
 import { useLanguage, tEnglish } from '@/providers/LanguageProvider'
 import { loadDirectorBriefing, type DirectorProgrammeRow, type KpiTally } from '@/services/directorDashboardService'
 import { useRegisterAgentPageContext } from '@/shared/hooks/useRegisterAgentPageContext'
@@ -32,9 +33,6 @@ import '@/styles/director.css'
 type SortKey = 'completion' | 'kpis' | 'growth' | 'smes' | 'risk'
 
 const PAGE_SIZE = 6
-
-const formatCurrency = (value: number) =>
-    new Intl.NumberFormat('en-ZA', { style: 'currency', currency: 'ZAR', maximumFractionDigits: 0, notation: Math.abs(value) >= 1000000 ? 'compact' : 'standard' }).format(value || 0)
 
 const percent = (numerator: number, denominator: number) => (denominator > 0 ? Math.min(100, Math.round((numerator / denominator) * 100)) : null)
 const signed = (value: number) => `${value > 0 ? '+' : value < 0 ? '−' : ''}${Math.abs(value)}`
@@ -58,6 +56,7 @@ const statusLabel = (status: string) => status ? status.charAt(0).toUpperCase() 
 export const DirectorProgramsPage = () => {
     const { message } = App.useApp()
     const { t } = useLanguage()
+    const money = useMoney()
     const { token } = theme.useToken()
     const { user, loading: identityLoading } = useFullIdentity()
     const { activeProgramId, isAllPrograms } = useActiveProgramId()
@@ -341,7 +340,7 @@ export const DirectorProgramsPage = () => {
                         <Row gutter={[12, 12]}>
                             <Col xs={12} md={6}><DashboardMetricCard icon={<TeamOutlined />} iconClassName="is-users" label={t('SMEs')} value={selected.smes} /></Col>
                             <Col xs={12} md={6}><DashboardMetricCard icon={<TeamOutlined />} iconClassName="is-participants" label={t('Employees')} value={selected.totalEmployees} /></Col>
-                            <Col xs={12} md={6}><DashboardMetricCard icon={<DollarOutlined />} iconClassName="is-participants" label={t('Revenue')} value={formatCurrency(selected.totalRevenue)} /></Col>
+                            <Col xs={12} md={6}><DashboardMetricCard icon={<DollarOutlined />} iconClassName="is-participants" label={t('Revenue')} value={money.compact(selected.totalRevenue)} /></Col>
                             <Col xs={12} md={6}><DashboardMetricCard icon={<CheckCircleOutlined />} iconClassName="is-delivery" label={t('Avg progress')} value={`${selected.avgProgress}%`} /></Col>
                         </Row>
                         <Row gutter={[24, 16]}>

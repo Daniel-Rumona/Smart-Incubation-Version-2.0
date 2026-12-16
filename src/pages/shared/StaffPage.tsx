@@ -16,6 +16,7 @@ import { listWorkspacePrograms } from '@/services/workspaceProgramsService'
 import { useFullIdentity } from '@/hooks/useFullIdentity'
 import { useTeamSize } from '@/hooks/useTeamSize'
 import { useLanguage } from '@/providers/LanguageProvider'
+import { useCountry } from '@/hooks/useMoney'
 import { createOperationsStaff, deleteOperationsStaff, listOperationsStaff, updateOperationsStaff, type StaffValues } from '@/services/operationsStaffService'
 import type { IdentityPermission } from '@/types/identity'
 import type { ManagedUser } from '@/types/operations'
@@ -98,6 +99,8 @@ const STAFF_ERRORS: Record<string, string> = {
 }
 
 export const StaffPage = () => {
+    // +27 in South Africa, +263 in Zimbabwe.
+    const { dialCode } = useCountry()
     const { message, modal } = App.useApp()
     // A director running the programme alone who adds someone is asked once whether to switch to a team.
     const { isSoloDirector, changeTeamSize } = useTeamSize()
@@ -655,7 +658,7 @@ export const StaffPage = () => {
                         <Row gutter={12}>
                             <Col xs={24} md={12}>
                                 <Form.Item name="phone" label={t('Phone number')} extra={phoneCountry ? `${t('Country')}: ${phoneCountry}` : undefined} rules={[{ required: true, message: t('Phone number is required.') }, { pattern: PHONE_PATTERN, message: t('Enter a valid phone number, including the country code.') }]}>
-                                    <Input placeholder={t('Include country code, e.g. +27...')} onChange={(event) => {
+                                    <Input placeholder={t('Include country code, e.g. {code}...', undefined, { code: dialCode })} onChange={(event) => {
                                         const provider = form.getFieldValue('phoneProvider')
                                         if (provider && !providersForCountry(countryFromPhone(event.target.value)).includes(provider)) form.setFieldValue('phoneProvider', undefined)
                                     }} />

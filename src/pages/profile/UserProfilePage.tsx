@@ -17,6 +17,7 @@ import { useIdentity } from '@/contexts/IdentityProvider'
 import { getCompanyName, getUserProfile, saveUserProfile, uploadUserProfileImage, type UserProfileValues, type WhatsAppConsentStatus } from '@/services/userProfileService'
 import { isValidWhatsAppNumber, saveWhatsAppConsent } from '@/services/onboardingService'
 import { useLanguage, tr } from '@/providers/LanguageProvider'
+import { useCountry } from '@/hooks/useMoney'
 import '@/styles/profile.css'
 
 const { Text, Title } = Typography
@@ -42,6 +43,8 @@ const sameValues = (left?: UserProfileValues, right?: UserProfileValues) => JSON
 
 export const UserProfilePage = () => {
   const { t } = useLanguage()
+  // +27 in South Africa, +263 in Zimbabwe.
+  const { dialCode } = useCountry()
   const { message } = App.useApp()
   const { user, updateIdentity } = useIdentity()
   const [values, setValues] = useState<UserProfileValues>()
@@ -237,7 +240,7 @@ export const UserProfilePage = () => {
                   </Col>
                   <Col xs={24} md={16} id="profile-field-phone">
                     <Form.Item label={t('Primary phone')} required validateStatus={fieldError('phone') ? 'error' : undefined} help={fieldError('phone')}>
-                      <Input value={values.phone} placeholder={t('Include country code, e.g. +27...')} onChange={(event) => update({ phone: event.target.value })} />
+                      <Input value={values.phone} placeholder={t('Include country code, e.g. {code}...', undefined, { code: dialCode })} onChange={(event) => update({ phone: event.target.value })} />
                     </Form.Item>
                   </Col>
                   <Col xs={24} md={8}>

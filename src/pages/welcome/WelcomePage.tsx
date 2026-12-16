@@ -39,6 +39,8 @@ import { PageSkeleton } from '@/components/shared/PageSkeleton'
 import { LanguageMenu } from '@/components/shared/LanguageMenu'
 import { useFullIdentity } from '@/hooks/useFullIdentity'
 import { useLanguage } from '@/providers/LanguageProvider'
+import { useCountry } from '@/hooks/useMoney'
+import { currencyCodeLabel } from '@/utils/money'
 import { useThemeMode } from '@/providers/ThemeProvider'
 import { LANGUAGES } from '@/config/languages'
 import {
@@ -121,7 +123,9 @@ const { Paragraph, Text, Title } = Typography
 
 const fontOptions = ['Dancing Script', 'Great Vibes', 'Pacifico', 'Satisfy']
 const supportedConsultantCountries = ['South Africa', 'Zimbabwe'] as const
-const currencyForCountry = (country: string) => (country === 'South Africa' ? 'ZAR' : country === 'Zimbabwe' ? 'ZWL' : '')
+// Zimbabwe: most business is in US dollars, and ZiG (ISO ZWG) replaced the Zimbabwean dollar (ZWL) in 2024.
+const currenciesForCountry = (country: string) => (country === 'South Africa' ? ['ZAR'] : country === 'Zimbabwe' ? ['USD', 'ZWG'] : [])
+const currencyForCountry = (country: string) => currenciesForCountry(country)[0] || ''
 
 const dataURLToBlob = async (dataUrl: string) => {
     const response = await fetch(dataUrl)
@@ -178,6 +182,8 @@ export const WelcomePage = () => {
     const isMobile = !screens.md
     const { message, modal } = App.useApp()
     const { t, language } = useLanguage()
+    // Phone examples follow the incubator's country: +27 82 … in South Africa, +263 77 … in Zimbabwe.
+    const { phoneExample } = useCountry()
     const { mode: themeMode, toggleTheme } = useThemeMode()
     const { user, loading, updateIdentity } = useFullIdentity()
     const [passwordForm] = Form.useForm<PasswordValues>()
@@ -1247,9 +1253,9 @@ export const WelcomePage = () => {
                                 <Form.Item
                                     label={t('WhatsApp number')}
                                     validateStatus={whatsappPhone && !isValidWhatsAppNumber(whatsappPhone) ? 'error' : undefined}
-                                    help={whatsappPhone && !isValidWhatsAppNumber(whatsappPhone) ? t('Enter a valid number, for example +27 82 123 4567') : undefined}
+                                    help={whatsappPhone && !isValidWhatsAppNumber(whatsappPhone) ? t('Enter a valid number, for example {example}', undefined, { example: phoneExample }) : undefined}
                                 >
-                                    <Input size="large" inputMode="tel" autoComplete="tel" placeholder="+27 82 123 4567" value={whatsappPhone} onChange={(event) => setWhatsappPhone(event.target.value)} />
+                                    <Input size="large" inputMode="tel" autoComplete="tel" placeholder={phoneExample} value={whatsappPhone} onChange={(event) => setWhatsappPhone(event.target.value)} />
                                 </Form.Item>
                                 <Checkbox checked={whatsappAgreed} onChange={(event) => setWhatsappAgreed(event.target.checked)}>
                                     {t('I agree to receive Smart Incubation updates on WhatsApp at this number. Message frequency varies. I can reply STOP at any time to opt out.')}
@@ -1353,7 +1359,7 @@ export const WelcomePage = () => {
                             </div>
                             <Title level={5}>{t('Preferred daily-rate currency')}</Title>
                             <div className="welcome-choice-grid welcome-choice-grid-compact" role="radiogroup" aria-label={t('Currency')}>
-                                {(consultantSetup.country === 'South Africa' ? ['ZAR'] : consultantSetup.country === 'Zimbabwe' ? ['ZWL'] : []).map((currency) => <button type="button" role="radio" aria-checked={consultantSetup.currency === currency} key={currency} className={`welcome-choice-card${consultantSetup.currency === currency ? ' is-selected' : ''}`} onClick={() => setConsultantSetup((current) => ({ ...current, currency }))}><BankOutlined /><strong>{currency}</strong><small>{consultantSetup.country}</small></button>)}
+                                {currenciesForCountry(consultantSetup.country).map((currency) => <button type="button" role="radio" aria-checked={consultantSetup.currency === currency} key={currency} className={`welcome-choice-card${consultantSetup.currency === currency ? ' is-selected' : ''}`} onClick={() => setConsultantSetup((current) => ({ ...current, currency }))}><BankOutlined /><strong>{currencyCodeLabel(currency)}</strong><small>{consultantSetup.country}</small></button>)}
                             </div>
                             <div className="welcome-actions-row">{!editingFromReview && <Button size="large" icon={<ArrowLeftOutlined />} onClick={back}>{t('Back')}</Button>}<Button type="primary" size="large" icon={<ArrowRightOutlined />} onClick={() => continueConsultant(editingFromReview ? 'consultantReview' : 'consultantExpertise')}>{editingFromReview ? t('Update') : t('Continue')}</Button></div>
                         </div>

@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react'
 import { App, Button, Input, InputNumber, Popconfirm, Select, Space, Switch, Table, Tooltip, Typography, type TableProps } from 'antd'
 import { DeleteOutlined, PlusOutlined, SaveOutlined, WarningOutlined } from '@ant-design/icons'
 import { GRI_DISCLOSURES, suggestDisclosure } from '@/config/esgStandards'
+import { useMoney } from '@/hooks/useMoney'
 import { useLanguage } from '@/providers/LanguageProvider'
 import { newRowId } from '@/utils/esgToolkitImport'
 import type { EsgPillar, EsgRegisterKey } from '@/types/esg'
@@ -85,6 +86,7 @@ type Props = {
 /** Mounted with a key that changes when the saved rows change, so it always starts from what is saved. */
 export const EsgRegisterTable = ({ register, rows: savedRows, issues, onSave }: Props) => {
     const { t } = useLanguage()
+    const money = useMoney()
     const { message } = App.useApp()
     const [rows, setRows] = useState<Row[]>(savedRows)
     const [dirty, setDirty] = useState(false)
@@ -152,7 +154,8 @@ export const EsgRegisterTable = ({ register, rows: savedRows, issues, onSave }: 
             },
         },
         ...shown.map((column) => ({
-            title: t(column.title),
+            // The budget column names the company's currency: "Budget ZAR", "Budget USD".
+            title: column.key === 'budget' ? t('Budget {currency}', undefined, { currency: money.code }) : t(column.title),
             key: column.key,
             width: column.key === 'pillar' ? 140 : column.width,
             render: (_: unknown, row: Row) => editor(column, row),

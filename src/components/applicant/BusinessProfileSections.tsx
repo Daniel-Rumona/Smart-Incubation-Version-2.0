@@ -5,6 +5,7 @@ import ApplicantProfileManualForm from '@/components/applicant/ApplicantProfileM
 import DirectorsEditor from '@/components/applicant/DirectorsEditor'
 import type { ApplicantProfileFormValues } from '@/pages/applicant/ApplicantProfilePage'
 import { useLanguage } from '@/providers/LanguageProvider'
+import { useCountry } from '@/hooks/useMoney'
 import type { BusinessDirector } from '@/types/applicant'
 import { ownershipFromDirectors, selfAsDirector } from '@/utils/businessDirectors'
 import { hasProfileValue, BUSINESS_PROFILE_SECTIONS, type BusinessProfileSectionKey, type FieldName, type SectionField } from '@/components/applicant/businessProfileSectionsConfig'
@@ -53,6 +54,7 @@ type BusinessProfileSectionsProps = {
 
 export default function BusinessProfileSections({ form, values, email, primaryDirectorUid, requiredFields, editing, onEdit, onValuesChange, onSave, saving }: BusinessProfileSectionsProps) {
     const { t } = useLanguage()
+    const { isZimbabwe } = useCountry()
     // What the section held when editing began, so Cancel can put it back.
     const [before, setBefore] = useState<ApplicantProfileFormValues>({})
     const hasDirectors = Boolean(values.directors?.length)
@@ -95,7 +97,7 @@ export default function BusinessProfileSections({ form, values, email, primaryDi
 
     // Read view: filled fields and missing required ones; empty optional fields fold into one line.
     const readView = (section: (typeof BUSINESS_PROFILE_SECTIONS)[number]) => {
-        const fields = section.fields.filter((field) => !(field.fromDirectors && hasDirectors))
+        const fields = section.fields.filter((field) => !(field.fromDirectors && hasDirectors) && !(field.southAfricaOnly && isZimbabwe))
         const shown = fields.filter((field) => field.kind !== 'tag' && (hasProfileValue(values[field.name]) || requiredFields.includes(field.name)))
         const tags = fields.filter((field) => field.kind === 'tag' && hasProfileValue(values[field.name]))
         const emptyOptional = fields.filter((field) => !hasProfileValue(values[field.name]) && !requiredFields.includes(field.name)).length

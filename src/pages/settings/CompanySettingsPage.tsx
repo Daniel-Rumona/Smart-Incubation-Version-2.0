@@ -9,7 +9,8 @@ import { SetupChangeRequestModal } from '@/components/settings/SetupChangeReques
 import { TeamSizeCard } from '@/components/settings/TeamSizeCard'
 import { useSystemSettings } from '@/contexts/SystemSettingsContext'
 import { listCompanySettingsChanges, type DirectSettingKey, type SettingsChange } from '@/services/companySettingsEditService'
-import { ASSIGNMENT_OPTIONS, DELIVERY_ROLE_LABELS, DIVISION_OPTIONS, SETUP_SETTINGS, type SetupSettingKey } from '@/components/settings/setupSettings'
+import { ASSIGNMENT_OPTIONS, COUNTRY_OPTIONS, CURRENCY_OPTIONS, DELIVERY_ROLE_LABELS, DIVISION_OPTIONS, SETUP_SETTINGS, type SetupSettingKey } from '@/components/settings/setupSettings'
+import { resolveCountry, resolveCurrency } from '@/config/region'
 import { useFullIdentity } from '@/hooks/useFullIdentity'
 import { useLanguage } from '@/providers/LanguageProvider'
 import {
@@ -176,6 +177,8 @@ export const CompanySettingsPage = () => {
         if (Array.isArray(value)) return value.map((role) => t(DELIVERY_ROLE_LABELS[role as keyof typeof DELIVERY_ROLE_LABELS] || role)).join(', ')
         if (field === 'assignmentModel') return t(ASSIGNMENT_OPTIONS[value] || value)
         if (field === 'smeDivisionModel') return t(DIVISION_OPTIONS[value] || value)
+        if (field === 'country') return t(COUNTRY_OPTIONS[value] || value)
+        if (field === 'currency') return t(CURRENCY_OPTIONS[value] || value)
         return `“${value}”`
     }
 
@@ -251,6 +254,26 @@ export const CompanySettingsPage = () => {
                                                 ? t('You can change most of these yourself, and the platform admin is told about each change. Settings with a Request link affect who can see what, so they go through the platform admin.')
                                                 : t('Your director manages how your company is set up.')}
                                         </span>
+                                    </div>
+
+                                    <div className="settings-group">
+                                        <span>{t('Country and currency')}</span>
+                                        <div className="settings-rows">
+                                            <div className="settings-row">
+                                                <div>{t(SETUP_SETTINGS.country)}<small>{t('Company details, phone numbers and registration follow it')}</small></div>
+                                                <div>
+                                                    {t(COUNTRY_OPTIONS[resolveCountry(settings)])}
+                                                    {editLink('country', t('Change'))}
+                                                </div>
+                                            </div>
+                                            <div className="settings-row">
+                                                <div>{t(SETUP_SETTINGS.currency)}<small>{t('How amounts are shown across the app')}</small></div>
+                                                <div>
+                                                    {t(CURRENCY_OPTIONS[resolveCurrency(settings)])}
+                                                    {editLink('currency', t('Change'))}
+                                                </div>
+                                            </div>
+                                        </div>
                                     </div>
 
                                     <div className="settings-group">

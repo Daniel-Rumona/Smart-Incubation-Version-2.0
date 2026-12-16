@@ -6,6 +6,7 @@ import { matchesActiveProgram } from '@/services/workspaceProgramsService'
 import type { FullIdentity } from '@/types/identity'
 import { documentLabel, type TwinDocument, type TwinInput, type TwinPlanItem } from '@/utils/digitalTwin'
 import { buildLivePlanItems, type LivePlanItem } from '@/utils/liveDiagnosticPlan'
+import { formatMoney } from '@/utils/money'
 
 /**
  * Loads what the digital twin reads for one workspace's SMEs: the same company-scoped reads as the control tower
@@ -130,7 +131,7 @@ export const loadTwinBusinesses = async (user: FullIdentity, activeProgramId?: s
     const revenue = monthlyRevenue(participant)
     revenue.slice(-3).forEach((row) => {
       const at = new Date(`${row.period}-28T12:00:00Z`)
-      if (!Number.isNaN(at.getTime())) activity.push({ at, layer: 'growth', title: 'Monthly revenue reported', detail: `${row.period}: R ${Math.round(row.value).toLocaleString('en-ZA')}` })
+      if (!Number.isNaN(at.getTime())) activity.push({ at, layer: 'growth', title: 'Monthly revenue reported', detail: `${row.period}: ${formatMoney(Math.round(row.value))}` })
     })
     const courses = coursesBy.get(participant.id) || []
     courses.forEach((row) => { const at = toDate(row.completedAt); if (at) activity.push({ at, layer: 'skills', title: 'Course completed', detail: text(row.courseTitle, row.title) || 'LMS course' }) })

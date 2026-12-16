@@ -1,4 +1,5 @@
 import dayjs from 'dayjs'
+import { formatMoney } from '@/utils/money'
 import { MEETING_PLATFORM_LABELS, detectMeetingPlatform } from '@/utils/meetingLinks'
 import { classEndDate, classPhase, hoursOfDay, trainingDayOn, trainingDays } from '@/utils/trainingResults'
 import type { TrainingClass, TrainingClassHours, TrainingClassPhase, TrainingLearner, TrainingLibraryCategory, TrainingResultStatus } from '@/types/training'
@@ -102,5 +103,5 @@ export const LIBRARY_CATEGORY_LABELS: Record<TrainingLibraryCategory, string> = 
     reference: 'Reference',
 }
 
-/** Rand, without cents: R 12 500. */
-export const rand = (value: number) => new Intl.NumberFormat('en-ZA', { style: 'currency', currency: 'ZAR', maximumFractionDigits: 0 }).format(value)
+/** Always rand, without cents: R 12 500. For South African carbon tax (set in rand); other amounts use useMoney(). */
+export const rand = (value: number) => formatMoney(value, { currency: 'ZAR' })

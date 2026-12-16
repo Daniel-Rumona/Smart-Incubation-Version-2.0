@@ -18,6 +18,7 @@ import { FilterBar } from '@/components/shared/FilterBar'
 import { ThemedHighcharts } from '@/components/shared/ThemedHighcharts'
 import { useActiveProgramId } from '@/hooks/useActiveProgramId'
 import { useFullIdentity } from '@/hooks/useFullIdentity'
+import { useMoney } from '@/hooks/useMoney'
 import { matchesActiveProgram } from '@/services/workspaceProgramsService'
 import { useRegisterAgentPageContext } from '@/shared/hooks/useRegisterAgentPageContext'
 import { useLanguage } from '@/providers/LanguageProvider'
@@ -33,7 +34,6 @@ const { Text } = Typography
 const { useBreakpoint } = Grid
 /** Businesses shown per page in the reporting list. */
 const LIST_PAGE_SIZE = 5
-const money = (n: number) => new Intl.NumberFormat('en-ZA', { style: 'currency', currency: 'ZAR', maximumFractionDigits: 0 }).format(n)
 const count = (n: number) => new Intl.NumberFormat('en-ZA', { maximumFractionDigits: 0 }).format(n)
 const monthId = (d: Dayjs) => d.format('MMMM YYYY')
 const has = (n: unknown): n is number => typeof n === 'number' && Number.isFinite(n)
@@ -98,6 +98,7 @@ type OpportunityForm = { title: string; buyer: string; type: OpportunityType; st
 
 export const SmeMetricsPage = () => {
   const { t } = useLanguage()
+  const money = useMoney()
   const { message } = App.useApp()
   const { user } = useFullIdentity()
   const { activeProgramId, isAllPrograms } = useActiveProgramId()
@@ -386,7 +387,7 @@ export const SmeMetricsPage = () => {
           {chosenSections.length === 0 && <Text type="danger">{t('Select at least one metric section.')}</Text>}
           <Row gutter={[12, 0]}>
             {sections.filter(s => chosenSections.includes(s.key)).flatMap(s => s.fields.map(field => <Col xs={24} sm={field === 'headPermanent' || field === 'headTemporary' ? 12 : 24} key={field}>
-              <Form.Item name={field} label={t(fieldLabel[field])} rules={[{ required: true, message: t('Required') }]}>
+              <Form.Item name={field} label={field === 'revenue' ? t('Revenue ({currency})', undefined, { currency: money.prefix.trim() }) : t(fieldLabel[field])} rules={[{ required: true, message: t('Required') }]}>
                 <InputNumber min={0} precision={field === 'revenue' ? 2 : 0} style={{ width:'100%' }} />
               </Form.Item>
             </Col>))}
@@ -409,7 +410,7 @@ export const SmeMetricsPage = () => {
             <Col xs={24} sm={12}><Form.Item name="buyer" label={t('Buyer / organisation')}><Input /></Form.Item></Col>
             <Col xs={12} sm={6}><Form.Item name="type" label={t('Type')} rules={[{ required:true }]}><Select options={(['EOI','RFQ','RFP','Tender','Funding','Pitch','Other'] as OpportunityType[]).map(v => ({ value:v, label:v }))} /></Form.Item></Col>
             <Col xs={12} sm={6}><Form.Item name="stage" label={t('Stage')} rules={[{ required:true }]}><Select options={opportunityStages.map(v => ({ value:v, label:t(formatStage(v)) }))} /></Form.Item></Col>
-            <Col xs={24} sm={12}><Form.Item name="value" label={t('Estimated value (R)')}><InputNumber min={0} style={{ width:'100%' }} /></Form.Item></Col>
+            <Col xs={24} sm={12}><Form.Item name="value" label={t('Estimated value ({currency})', undefined, { currency: money.prefix.trim() })}><InputNumber min={0} style={{ width:'100%' }} /></Form.Item></Col>
             <Col xs={12} sm={6}><Form.Item name="submittedAt" label={t('Submitted')}><DatePicker style={{ width:'100%' }} /></Form.Item></Col>
             <Col xs={12} sm={6}><Form.Item name="closingAt" label={t('Closing')}><DatePicker style={{ width:'100%' }} /></Form.Item></Col>
           </Row>

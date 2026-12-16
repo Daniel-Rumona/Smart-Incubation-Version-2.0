@@ -1,6 +1,7 @@
 import { catalogueEntryFor, requirementKeyFor } from '@/config/complianceDocuments'
 import { assessReadiness, type ReadinessBand, type ReadinessDocument } from '@/utils/readiness'
 import type { LivePlanItem } from '@/utils/liveDiagnosticPlan'
+import { getActiveCountry } from '@/config/region'
 
 /**
  * The digital twin's rules: one business's readiness through time, worked out from its own records by the same
@@ -169,13 +170,19 @@ const REQUIRED_DOCUMENTS = [
   { key: 'bank-confirmation', label: 'bank confirmation letter' },
   { key: 'b-bbee-certificate', label: 'B-BBEE certificate' },
 ]
+// Outside South Africa: company registration without CIPC, and no B-BBEE (src/utils/readiness.ts asks the same).
+const requiredDocuments = () => (getActiveCountry() === 'ZA'
+  ? REQUIRED_DOCUMENTS
+  : REQUIRED_DOCUMENTS
+    .filter((required) => required.key !== 'b-bbee-certificate')
+    .map((required) => (required.key === 'cipc-registration' ? { ...required, label: 'company registration certificate' } : required)))
 const VERIFYING = ['pending', 'uploaded', 'queried']
 
 /** Every move open to this business today. */
 export const availableMoves = (input: TwinInput): TwinMove[] => {
   const now = input.now.getTime()
   const moves: TwinMove[] = []
-  REQUIRED_DOCUMENTS.forEach((required) => {
+  requiredDocuments().forEach((required) => {
     // Only when no document of that kind is on file at all; one awaiting verification gets its own move below.
     const onFile = input.documents.some((doc) => documentKind(doc) === required.key)
     if (onFile) return

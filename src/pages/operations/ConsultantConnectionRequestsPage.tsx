@@ -10,7 +10,7 @@ import { forwardConnectionRequest, listConnectionRequests, listForwardingStaff, 
 import type { ConnectionRequest, ConnectionRequestDeliveryMode, ConnectionRequestStatus } from '@/types/connectionRequest'
 import '@/styles/dashboard.css'
 import ResponsiveModal from '@/components/shared/ResponsiveModal'
-import { ConnectionThread, PlanSummary, connectionStatusColor, connectionStatusText } from '@/components/marketplace/ConnectionThread'
+import { ConnectionThread, PlanSummary, connectionStatusColor, connectionStatusText, formatMoney } from '@/components/marketplace/ConnectionThread'
 import { useLanguage } from '@/providers/LanguageProvider'
 import { singleActionFooter } from '@/components/shared/modalFooter'
 
@@ -127,7 +127,7 @@ export default function ConsultantConnectionRequestsPage() {
         { title: t('SME'), dataIndex: 'smeName', render: (_: string, row: ConnectionRequest) => <Space direction="vertical" size={0}><Text strong>{row.smeName}</Text><Text type="secondary">{row.smeEmail}</Text></Space> },
         { title: t('Requested'), dataIndex: 'targetName', render: (_: string, row: ConnectionRequest) => <Space direction="vertical" size={0}><Text>{row.targetName}</Text><Tag>{row.targetType === 'agent' ? t('AI agent') : t('Consultant')}</Tag></Space> },
         { title: t('Support needed'), dataIndex: 'areaOfSupport', render: (_: string, row: ConnectionRequest) => <Space direction="vertical" size={0}><Text>{row.areaOfSupport || t('Not specified')}</Text>{row.preferredStartDate && <Text type="secondary">{t('From')} {row.preferredStartDate}</Text>}</Space> },
-        { title: t('Budget'), dataIndex: 'budget', render: (value: number | undefined, row: ConnectionRequest) => value ? `${row.currency || 'ZAR'} ${value.toLocaleString()}` : t('Not specified') },
+        { title: t('Budget'), dataIndex: 'budget', render: (value: number | undefined, row: ConnectionRequest) => value ? formatMoney(value, row.currency) : t('Not specified') },
         { title: t('Received'), dataIndex: 'createdAt', render: (value: unknown) => formatDate(value) },
         { title: t('Status'), dataIndex: 'status', render: (_: ConnectionRequestStatus, row: ConnectionRequest) => <Space direction="vertical" size={2}><Tag color={statusColor[row.status]}>{statusLabel(row)}</Tag>{row.forwardedToName && <Text type="secondary">{t('Forwarded to {name}', undefined, { name: row.forwardedToName })}</Text>}</Space> },
         {
@@ -231,7 +231,7 @@ export default function ConsultantConnectionRequestsPage() {
                             {selected.preferredStartDate && <Descriptions.Item label={t('Preferred start')}>{selected.preferredStartDate}</Descriptions.Item>}
                             {selected.engagementDays && <Descriptions.Item label={t('Estimated days')}>{selected.engagementDays}</Descriptions.Item>}
                             {selected.urgency && <Descriptions.Item label={t('Urgency')}>{selected.urgency.toUpperCase()}</Descriptions.Item>}
-                            <Descriptions.Item label={t('Budget')}>{selected.budget ? `${selected.currency || 'ZAR'} ${selected.budget.toLocaleString()}` : t('Not specified')}</Descriptions.Item>
+                            <Descriptions.Item label={t('Budget')}>{selected.budget ? formatMoney(selected.budget, selected.currency) : t('Not specified')}</Descriptions.Item>
                             {selected.note && <Descriptions.Item label={t('Note')}>{selected.note}</Descriptions.Item>}
                         </Descriptions>
                         <Form form={form} layout="vertical">

@@ -12,17 +12,11 @@ import { useActiveProgramId } from '@/hooks/useActiveProgramId'
 import { useFullIdentity } from '@/hooks/useFullIdentity'
 import { useLanguage } from '@/providers/LanguageProvider'
 import { loadFunderImpact, MAJORITY_OWNED, type FunderImpact, type ImpactPanel } from '@/services/funderImpactService'
-import { formatCurrencyZAR } from '@/services/smePerformanceMetrics'
+import { useMoney } from '@/hooks/useMoney'
 import { buildDemoImpact } from '@/pages/funder/funderImpactDemo'
 import '@/styles/admin-dashboard.css'
 import '@/styles/funder.css'
 
-/** Rand in short form for the headline tiles: R50.7m, R850k. */
-const shortRand = (value: number) => {
-    if (value >= 1_000_000) return `R${(value / 1_000_000).toFixed(1).replace(/\.0$/, '')}m`
-    if (value >= 1_000) return `R${Math.round(value / 1_000)}k`
-    return formatCurrencyZAR(value)
-}
 const signed = (value: number) => `${value > 0 ? '+' : ''}${value}%`
 
 /** Up to this many panels side by side; beyond it a picker chooses them and a ranking shows everyone. */
@@ -41,6 +35,8 @@ const RANKINGS: Array<{ key: RankKey; label: string; lowerIsBetter?: boolean; fu
 /** One implementor's or programme's impact, set out like an annual-report page: large figures in a few sections. */
 const ImpactPanelCard = ({ panel, fundingTracked }: { panel: ImpactPanel; fundingTracked: boolean }) => {
     const { t } = useLanguage()
+    // Short form for the headline figures: R50.7m, US$850k.
+    const shortMoney = useMoney().short
     const disc = (value: number, label: string) => (
         <div className="impact-disc-row" key={label}>
             <span className="impact-disc">{value.toLocaleString()}</span>
@@ -59,7 +55,7 @@ const ImpactPanelCard = ({ panel, fundingTracked }: { panel: ImpactPanel; fundin
                 <div className="impact-hero">
                     {fundingTracked && (
                         <div>
-                            <b>{panel.funding === null ? '—' : shortRand(panel.funding)}</b>
+                            <b>{panel.funding === null ? '—' : shortMoney(panel.funding)}</b>
                             <span>{t('Funding committed')}</span>
                         </div>
                     )}
@@ -70,8 +66,8 @@ const ImpactPanelCard = ({ panel, fundingTracked }: { panel: ImpactPanel; fundin
                 </div>
                 {fundingTracked && (panel.costPerJob !== null || panel.costPerSme !== null) && (
                     <div className="impact-pair">
-                        {panel.costPerSme !== null && <div><b>{shortRand(panel.costPerSme)}</b><span>{t('per SME')}</span></div>}
-                        {panel.costPerJob !== null && <div><b>{shortRand(panel.costPerJob)}</b><span>{t('per job created')}</span></div>}
+                        {panel.costPerSme !== null && <div><b>{shortMoney(panel.costPerSme)}</b><span>{t('per SME')}</span></div>}
+                        {panel.costPerJob !== null && <div><b>{shortMoney(panel.costPerJob)}</b><span>{t('per job created')}</span></div>}
                     </div>
                 )}
             </div>
@@ -124,6 +120,8 @@ const ImpactPanelCard = ({ panel, fundingTracked }: { panel: ImpactPanel; fundin
  */
 export const FunderImpactPage = () => {
     const { t } = useLanguage()
+    const money = useMoney()
+    const shortMoney = money.short
     const { user } = useFullIdentity()
     const { activeProgramId } = useActiveProgramId()
     const { activeImplementor } = useActiveImplementor()
@@ -183,7 +181,7 @@ export const FunderImpactPage = () => {
     const rankingChart: Highcharts.Options = (() => {
         const shown = new Set(shownPanels.map((panel) => panel.key))
         const format = (value: number) => (ranking.key === 'revenueGrowth' ? signed(value)
-            : ranking.key === 'funding' || ranking.key === 'costPerJob' ? shortRand(value)
+            : ranking.key === 'funding' || ranking.key === 'costPerJob' ? shortMoney(value)
                 : value.toLocaleString())
         return {
             chart: { type: 'bar', height: Math.max(200, ranked.length * 34 + 60) },
@@ -234,7 +232,7 @@ export const FunderImpactPage = () => {
                         loading={loading}
                         icon={<DollarOutlined />}
                         label={t('Funding committed')}
-                        value={totals?.funding === null || totals?.funding === undefined ? '—' : shortRand(totals.funding)}
+                        value={totals?.funding === null || totals?.funding === undefined ? '—' : shortMoney(totals.funding)}
                         note={!data?.fundingTracked
                             ? t('Recorded on funder organisation links')
                             : totals?.programmes
@@ -249,7 +247,7 @@ export const FunderImpactPage = () => {
                         icon={<TeamOutlined />}
                         label={t('SMEs supported')}
                         value={totals?.smes ?? 0}
-                        note={totals?.costPerSme ? t('{amount} per SME', undefined, { amount: formatCurrencyZAR(totals.costPerSme) }) : t('In the programmes in view')}
+                        note={totals?.costPerSme ? t('{amount} per SME', undefined, { amount: money(totals.costPerSme, { compact: 'auto' }) }) : t('In the programmes in view')}
                     />
                 </Col>
                 <Col xs={12} md={6}>

@@ -60,7 +60,8 @@ import {
   type TabKey,
   type TableRow,
 } from '@/services/operationsReportAnalytics'
-import { bucketRange, formatCurrencyZAR, getPreviousRange, revenueInRange, type PerformanceSourceRow } from '@/services/smePerformanceMetrics'
+import { bucketRange, getPreviousRange, revenueInRange, type PerformanceSourceRow } from '@/services/smePerformanceMetrics'
+import { useMoney } from '@/hooks/useMoney'
 import { matchesActiveProgram } from '@/services/workspaceProgramsService'
 import '@/styles/dashboard.css'
 import '@/styles/operations-reports.css'
@@ -114,6 +115,7 @@ const download = (fileName: string, contents: string) => {
 
 export const OperationsReportsPage = () => {
   const { t } = useLanguage()
+  const money = useMoney()
   const { message } = App.useApp()
   const { user } = useFullIdentity()
   const { activeProgramId, isAllPrograms } = useActiveProgramId()
@@ -222,8 +224,8 @@ export const OperationsReportsPage = () => {
   }, [records.applications])
 
   const tabs = useMemo(() => buildAnalyticsTabs({
-    records, scope, range: [start, end], previousRange, current: reportData, previous: previousData, delivery, previousDelivery, impact, revenueTrend,
-  }, programmeNames), [delivery, end, impact, previousData, previousDelivery, previousRange, programmeNames, records, reportData, revenueTrend, scope, start])
+    records, scope, range: [start, end], previousRange, current: reportData, previous: previousData, delivery, previousDelivery, impact, revenueTrend, currency: money.currency,
+  }, programmeNames), [delivery, end, impact, money.currency, previousData, previousDelivery, previousRange, programmeNames, records, reportData, revenueTrend, scope, start])
 
   const summary = useMemo(() => {
     const attendance = (data: typeof reportData) => {
@@ -315,16 +317,16 @@ export const OperationsReportsPage = () => {
       chart: { type: 'column', height: 260 },
       title: { text: undefined },
       xAxis: { categories: trend.labels },
-      yAxis: { min: 0, allowDecimals: false, title: { text: undefined }, labels: currency ? { formatter() { return formatCurrencyZAR(Number(this.value)) } } : undefined },
+      yAxis: { min: 0, allowDecimals: false, title: { text: undefined }, labels: currency ? { formatter() { return money(Number(this.value), { compact: 'auto' }) } } : undefined },
       legend: { enabled: showPreviousTrend },
-      tooltip: { shared: true, valuePrefix: currency ? 'R ' : undefined },
+      tooltip: { shared: true, valuePrefix: currency ? money.spacedPrefix : undefined },
       plotOptions: { column: { borderRadius: 4, groupPadding: 0.1 } },
       series: [
         ...(showPreviousTrend ? [{ type: 'column' as const, name: tr('Previous period'), color: 'rgba(37, 99, 235, .25)', data: trend.previous }] : []),
         { type: 'column' as const, name: tr(trend.series), color: CHART_COLORS.primary, data: trend.current },
       ],
     }
-  }, [active.trend, showPreviousTrend])
+  }, [active.trend, money, showPreviousTrend])
 
   const tableRows = useMemo(() => (filter ? active.table.rows.filter((row) => row.matches.includes(filter)) : active.table.rows), [active.table.rows, filter])
   const statusCell = (value: string) => <Tag color={STATUS_COLOURS[value] || (value.endsWith('to follow up') ? 'gold' : 'default')}>{t(value)}</Tag>

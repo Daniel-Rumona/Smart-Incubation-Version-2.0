@@ -4,6 +4,7 @@ import { SendOutlined } from '@ant-design/icons'
 import dayjs from 'dayjs'
 import { useLanguage } from '@/providers/LanguageProvider'
 import type { ConnectionParty, ConnectionPlan, ConnectionRequest, ConnectionRequestStatus } from '@/types/connectionRequest'
+import { formatMoney as formatAmountIn } from '@/utils/money'
 import '@/styles/marketplace.css'
 
 const { Text } = Typography
@@ -32,13 +33,8 @@ export const connectionStatusColor: Record<ConnectionRequestStatus, string> = {
     declined: 'default',
 }
 
-export const formatMoney = (amount: number, currency = 'ZAR') => {
-    try {
-        return new Intl.NumberFormat('en-ZA', { style: 'currency', currency, maximumFractionDigits: 0 }).format(amount)
-    } catch {
-        return `${currency} ${amount.toLocaleString()}`
-    }
-}
+/** A plan's or rate's amount in its own currency; records without one are in the signed-in company's (rand unless it chose another). */
+export const formatMoney = (amount: number, currency?: string) => formatAmountIn(amount, { currency: currency || undefined })
 
 const modeLabel = (mode?: string) => (mode === 'in_person' ? 'In person' : mode === 'hybrid' ? 'Hybrid' : mode === 'online' ? 'Online' : '')
 

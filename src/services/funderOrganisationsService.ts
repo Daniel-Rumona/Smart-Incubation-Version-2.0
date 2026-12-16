@@ -42,7 +42,7 @@ export type FunderLink = {
   status: FunderLinkStatus
   requestedAt?: Date | null
   respondedAt?: Date | null
-  /** Funding committed to the programme, in rand (either side enters it); null when not recorded. */
+  /** Funding committed to the programme, in the implementor's currency (either side enters it); null when not recorded. */
   fundingAmount: number | null
   /** When the funding amount was last set, and by which side (the implementor; a system admin may correct it). */
   fundingUpdatedAt?: Date | null

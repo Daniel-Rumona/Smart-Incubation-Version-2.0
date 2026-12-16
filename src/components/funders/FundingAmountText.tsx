@@ -2,7 +2,7 @@ import dayjs from 'dayjs'
 import { Typography } from 'antd'
 import { useLanguage } from '@/providers/LanguageProvider'
 import type { FunderLink } from '@/services/funderOrganisationsService'
-import { formatCurrencyZAR } from '@/services/smePerformanceMetrics'
+import { useMoney } from '@/hooks/useMoney'
 
 /**
  * The funding committed to a programme, read-only, for the funder: the implementor records it (FundingAmountEditor),
@@ -10,13 +10,14 @@ import { formatCurrencyZAR } from '@/services/smePerformanceMetrics'
  */
 export default function FundingAmountText({ link, compact = false }: { link: FunderLink; compact?: boolean }) {
   const { t } = useLanguage()
+  const money = useMoney()
   if (link.fundingAmount === null) {
     return <Typography.Text type="secondary" className="funder-funding-text">{t('Funding not entered by {company} yet', undefined, { company: link.companyName })}</Typography.Text>
   }
   const source = link.fundingUpdatedSide === 'systemadmin' ? t('a system admin') : link.companyName
   return (
     <span className="funder-funding-text">
-      <b>{formatCurrencyZAR(link.fundingAmount)}</b>
+      <b>{money(link.fundingAmount, { compact: 'auto' })}</b>
       {!compact && (
         <Typography.Text type="secondary">
           {' · '}{link.fundingUpdatedAt

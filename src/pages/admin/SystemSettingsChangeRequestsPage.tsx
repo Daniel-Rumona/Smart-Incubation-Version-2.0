@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Alert, App, Button, Card, Descriptions, Empty, Form, Input, Modal, Segmented, Space, Tag, Typography } from 'antd'
 import { CheckOutlined, CloseOutlined, HistoryOutlined, ReloadOutlined, SettingOutlined } from '@ant-design/icons'
-import { ASSIGNMENT_OPTIONS, DELIVERY_ROLE_LABELS, DIVISION_OPTIONS, SETUP_SETTINGS } from '@/components/settings/setupSettings'
+import { ASSIGNMENT_OPTIONS, COUNTRY_OPTIONS, CURRENCY_OPTIONS, DELIVERY_ROLE_LABELS, DIVISION_OPTIONS, SETUP_SETTINGS } from '@/components/settings/setupSettings'
 import { listRecentSettingsChanges, type DirectSettingKey, type SettingsChange } from '@/services/companySettingsEditService'
 import DashboardPage from '@/components/shared/DashboardPage'
 import { FilterBar } from '@/components/shared/FilterBar'
@@ -28,6 +28,8 @@ const describeChangeValue = (field: DirectSettingKey, value: SettingsChange['fro
   if (Array.isArray(value)) return value.map((role) => tr(DELIVERY_ROLE_LABELS[role as InterventionDeliveryRole] || role)).join(', ')
   if (field === 'assignmentModel') return tr(ASSIGNMENT_OPTIONS[value] || value)
   if (field === 'smeDivisionModel') return tr(DIVISION_OPTIONS[value] || value)
+  if (field === 'country') return tr(COUNTRY_OPTIONS[value] || value)
+  if (field === 'currency') return tr(CURRENCY_OPTIONS[value] || value)
   return `“${value}”`
 }
 

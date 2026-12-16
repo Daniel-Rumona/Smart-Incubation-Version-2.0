@@ -544,17 +544,20 @@ service cloud.firestore {
       // Settings a director changes directly (CompanySettingsPage, companySettingsEditService.ts). Each must hold a
       // valid value; departments and branches may only be turned on (turning off goes through a change request).
       // Branch-scoped management, the company name/code and the plan stay with the platform admin.
+      // Country (ZA/ZW) and currency (ZAR/USD/ZWG) say where the incubator works and how money is shown (src/config/region.ts).
       function isDirectSettingsChange() {
         let d = request.resource.data;
         let keys = changedKeys();
-        return keys.hasOnly(['consultantLabel', 'interventionDeliveryRoles', 'assignmentModel', 'smeDivisionModel', 'hasDepartments', 'hasBranches', 'updatedAt', 'updatedByUid'])
+        return keys.hasOnly(['consultantLabel', 'interventionDeliveryRoles', 'assignmentModel', 'smeDivisionModel', 'hasDepartments', 'hasBranches', 'country', 'currency', 'updatedAt', 'updatedByUid'])
           && (!keys.hasAny(['consultantLabel']) || (d.consultantLabel is string && d.consultantLabel.size() > 0 && d.consultantLabel.size() <= 40))
           && (!keys.hasAny(['interventionDeliveryRoles']) || (d.interventionDeliveryRoles is list && d.interventionDeliveryRoles.size() > 0
               && d.interventionDeliveryRoles.hasOnly(['consultant', 'projectadmin', 'operations'])))
           && (!keys.hasAny(['assignmentModel']) || d.assignmentModel in ['ops_assign_consultant', 'consultant_self_assign'])
           && (!keys.hasAny(['smeDivisionModel']) || d.smeDivisionModel in ['system_equal_random', 'ops_assign_smes_to_consultants', 'consultants_register_their_smes'])
           && (!keys.hasAny(['hasDepartments']) || d.hasDepartments == true)
-          && (!keys.hasAny(['hasBranches']) || d.hasBranches == true);
+          && (!keys.hasAny(['hasBranches']) || d.hasBranches == true)
+          && (!keys.hasAny(['country']) || d.country in ['ZA', 'ZW'])
+          && (!keys.hasAny(['currency']) || d.currency in ['ZAR', 'USD', 'ZWG']);
       }
 
       allow update: if isPlatformAdmin()
@@ -1025,7 +1028,7 @@ service cloud.firestore {
       allow get, list: if isPlatformAdmin() || canReadCompanyRecord(resource.data);
       allow create: if (isPlatformAdmin() || (isOwnCompanyDirector() && request.resource.data.companyCode == myCompany()))
         && request.resource.data.changedByUid == request.auth.uid
-        && request.resource.data.field in ['consultantLabel', 'interventionDeliveryRoles', 'assignmentModel', 'smeDivisionModel', 'hasDepartments', 'hasBranches'];
+        && request.resource.data.field in ['consultantLabel', 'interventionDeliveryRoles', 'assignmentModel', 'smeDivisionModel', 'hasDepartments', 'hasBranches', 'country', 'currency'];
       allow update, delete: if false;
     }
 

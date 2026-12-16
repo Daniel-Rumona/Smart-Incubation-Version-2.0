@@ -1,3 +1,5 @@
+import type { CountryCode, CurrencyCode } from '@/config/region'
+
 export type AssignmentModel = 'ops_assign_consultant' | 'consultant_self_assign'
 export type InterventionDeliveryRole = 'consultant' | 'projectadmin' | 'operations'
 
@@ -18,6 +20,10 @@ export type SystemSettingsRecord = {
   smeDivisionModel?: SmeDivisionModel
   branchScopedManagement?: boolean
   interventionDeliveryRoles?: InterventionDeliveryRole[]
+  /** Where the incubator works (src/config/region.ts); unset means South Africa. */
+  country?: CountryCode
+  /** The currency its money is shown in; unset means the country's usual one (rand for South Africa, US$ for Zimbabwe). */
+  currency?: CurrencyCode
   /** Who runs the programme (director setup): 'solo' means the director works alone, so team pages leave the menu. */
   teamSize?: 'solo' | 'small' | 'large'
   /** Roles the director let manage departments/offices and the logo. */

@@ -10,7 +10,7 @@ import { ThemedHighcharts } from '@/components/shared/ThemedHighcharts'
 import { deleteOrganisationMetric, listOrganisationMetrics, saveOrganisationMetric } from '@/services/companyPortalService'
 import { useLanguage } from '@/providers/LanguageProvider'
 import { useMyOrganisation } from '@/pages/company/useMyOrganisation'
-import { rand } from '@/utils/trainingFormat'
+import { useMoney } from '@/hooks/useMoney'
 import type { TrainingOrgMetric } from '@/types/training'
 
 type FigureValues = { period: Dayjs, revenue: number, employees?: number }
@@ -21,6 +21,7 @@ type FigureValues = { period: Dayjs, revenue: number, employees?: number }
  */
 export default function CompanyBusinessPage() {
     const { t } = useLanguage()
+    const money = useMoney()
     const { message } = App.useApp()
     const { user, organisation } = useMyOrganisation()
     const [form] = Form.useForm<FigureValues>()
@@ -54,10 +55,10 @@ export default function CompanyBusinessPage() {
             min: 0,
             ...(baseline ? { plotLines: [{ value: baseline / 12, width: 2, dashStyle: 'Dash', label: { text: t('Baseline per month') } }] } : {}),
         },
-        tooltip: { valuePrefix: 'R ' },
+        tooltip: { valuePrefix: money.spacedPrefix },
         legend: { enabled: false },
         series: [{ type: 'column', name: t('Revenue'), data: all.map((row) => row.revenue) }],
-    }) as Highcharts.Options : null, [all, baseline, t])
+    }) as Highcharts.Options : null, [all, baseline, money, t])
 
     const save = async () => {
         if (!user || !organisation) return
@@ -83,7 +84,7 @@ export default function CompanyBusinessPage() {
 
     const columns: TableProps<TrainingOrgMetric>['columns'] = [
         { title: t('Month'), dataIndex: 'period', render: (value: string) => dayjs(`${value}-01`).format('MMMM YYYY') },
-        { title: t('Revenue'), dataIndex: 'revenue', align: 'right', render: (value: number) => rand(value) },
+        { title: t('Revenue'), dataIndex: 'revenue', align: 'right', render: (value: number) => money(value) },
         { title: t('Employees'), dataIndex: 'employees', align: 'center', render: (value?: number) => value ?? '—' },
         {
             title: '',
@@ -100,8 +101,8 @@ export default function CompanyBusinessPage() {
     return (
         <DashboardPage className="training-page">
             <Row gutter={[14, 14]} className="dashboard-metrics-row">
-                <Col xs={12} lg={6}><DashboardMetricCard loading={!organisation} icon={<WalletOutlined />} label={t('Baseline revenue (a year)')} mobileTitle={t('Baseline')} value={baseline !== null ? rand(baseline) : '—'} /></Col>
-                <Col xs={12} lg={6}><DashboardMetricCard loading={!metrics} icon={<RiseOutlined />} label={latest ? t('Revenue, {month}', undefined, { month: dayjs(`${latest.period}-01`).format('MMM YYYY') }) : t('Latest revenue')} mobileTitle={t('Latest')} value={latest ? rand(latest.revenue) : '—'} /></Col>
+                <Col xs={12} lg={6}><DashboardMetricCard loading={!organisation} icon={<WalletOutlined />} label={t('Baseline revenue (a year)')} mobileTitle={t('Baseline')} value={baseline !== null ? money(baseline) : '—'} /></Col>
+                <Col xs={12} lg={6}><DashboardMetricCard loading={!metrics} icon={<RiseOutlined />} label={latest ? t('Revenue, {month}', undefined, { month: dayjs(`${latest.period}-01`).format('MMM YYYY') }) : t('Latest revenue')} mobileTitle={t('Latest')} value={latest ? money(latest.revenue) : '—'} /></Col>
                 <Col xs={12} lg={6}><DashboardMetricCard loading={!metrics} icon={<RiseOutlined />} label={t('Last 12 months against the baseline')} mobileTitle={t('Change')} value={(() => {
                     const year = all.filter((row) => row.period >= dayjs().subtract(11, 'month').format('YYYY-MM'))
                     if (!baseline || !year.length) return change !== null ? `${change > 0 ? '+' : ''}${change}%` : '—'
@@ -127,7 +128,7 @@ export default function CompanyBusinessPage() {
                     renderCard={(row) => (
                         <Space style={{ justifyContent: 'space-between', width: '100%' }}>
                             <Typography.Text strong>{dayjs(`${row.period}-01`).format('MMM YYYY')}</Typography.Text>
-                            <Typography.Text>{rand(row.revenue)}{row.employees !== undefined ? ` · ${t('{count} employees', undefined, { count: row.employees })}` : ''}</Typography.Text>
+                            <Typography.Text>{money(row.revenue)}{row.employees !== undefined ? ` · ${t('{count} employees', undefined, { count: row.employees })}` : ''}</Typography.Text>
                         </Space>
                     )}
                 />
@@ -139,7 +140,7 @@ export default function CompanyBusinessPage() {
                         <DatePicker picker="month" style={{ width: '100%' }} format="MMMM YYYY" disabledDate={(date) => date.isAfter(dayjs(), 'month')} />
                     </Form.Item>
                     <Form.Item name="revenue" label={t('Revenue for the month')} rules={[{ required: true, message: t('Enter the revenue.') }]}>
-                        <InputNumber min={0} step={1000} prefix="R" style={{ width: '100%' }} />
+                        <InputNumber min={0} step={1000} prefix={money.prefix} style={{ width: '100%' }} />
                     </Form.Item>
                     <Form.Item name="employees" label={t('Employees (optional)')}>
                         <InputNumber min={0} style={{ width: '100%' }} />

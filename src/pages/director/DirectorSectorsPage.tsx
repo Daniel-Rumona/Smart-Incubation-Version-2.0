@@ -32,20 +32,19 @@ import type { DirectorPortfolioSme } from '@/types/director'
 import { RiskReasonList, RiskReasonTags } from '@/components/director/SmeRiskReasons'
 import '@/styles/dashboard.css'
 import '@/styles/director.css'
+import { useMoney } from '@/hooks/useMoney'
 import { useLanguage, tr } from '@/providers/LanguageProvider'
 
 const { Text } = Typography
 
-const formatCurrency = (value: number) =>
-    new Intl.NumberFormat('en-ZA', { style: 'currency', currency: 'ZAR', maximumFractionDigits: 0, notation: Math.abs(value) >= 1000000 ? 'compact' : 'standard' }).format(value || 0)
-
 const norm = (value: unknown) => String(value ?? '').trim().toLowerCase()
 
-const compactCurrency = (value: number) => {
+/** Axis labels: R1.2M, US$850K (`prefix` from useMoney). */
+const compactCurrency = (value: number, prefix: string) => {
     const abs = Math.abs(value)
-    if (abs >= 1_000_000) return `R${(value / 1_000_000).toFixed(1).replace(/\.0$/, '')}M`
-    if (abs >= 1_000) return `R${Math.round(value / 1_000)}K`
-    return `R${Math.round(value)}`
+    if (abs >= 1_000_000) return `${prefix}${(value / 1_000_000).toFixed(1).replace(/\.0$/, '')}M`
+    if (abs >= 1_000) return `${prefix}${Math.round(value / 1_000)}K`
+    return `${prefix}${Math.round(value)}`
 }
 
 type AreaMetric = 'revenue' | 'employees' | 'completions'
@@ -63,6 +62,7 @@ const initials = (name: string) => name.split(' ').filter(Boolean).slice(0, 2).m
 
 export const DirectorSectorsPage = () => {
     const { t } = useLanguage()
+    const money = useMoney()
     const { message } = App.useApp()
     const { user } = useFullIdentity()
     // Funders see the sector picture, not a named list of struggling SMEs: the watchlist is the incubator's to act on.
@@ -158,13 +158,13 @@ export const DirectorSectorsPage = () => {
             chart: { type: 'spline', height: 320 },
             title: { text: undefined },
             xAxis: { categories: months.map(([key]) => dayjs(`${key}-01`).format('MMM YY')) },
-            yAxis: { min: 0, title: { text: undefined }, labels: { formatter() { return compactCurrency(Number(this.value)) } } },
-            tooltip: { pointFormatter() { return `<b>${formatCurrency(Number(this.y))}</b>` } },
+            yAxis: { min: 0, title: { text: undefined }, labels: { formatter() { return compactCurrency(Number(this.value), money.prefix) } } },
+            tooltip: { pointFormatter() { return `<b>${money.compact(Number(this.y))}</b>` } },
             legend: { enabled: false },
-            plotOptions: { spline: { lineWidth: 3, marker: { enabled: true, radius: 5 }, dataLabels: { enabled: true, formatter() { return compactCurrency(Number(this.y)) } } } },
+            plotOptions: { spline: { lineWidth: 3, marker: { enabled: true, radius: 5 }, dataLabels: { enabled: true, formatter() { return compactCurrency(Number(this.y), money.prefix) } } } },
             series: [{ type: 'spline' as const, name: tr('Revenue'), color: CHART_COLORS.violet, data: months.map(([, revenue]) => revenue) }],
         }
-    }, [drilldownRollup])
+    }, [drilldownRollup, money])
 
     const areaSeries = useMemo(() => {
         if (areaMetric === 'completions') {
@@ -207,12 +207,12 @@ export const DirectorSectorsPage = () => {
             min: 0,
             title: { text: undefined },
             allowDecimals: false,
-            labels: { formatter() { return areaMetric === 'revenue' ? compactCurrency(Number(this.value)) : String(this.value) } },
+            labels: { formatter() { return areaMetric === 'revenue' ? compactCurrency(Number(this.value), money.prefix) : String(this.value) } },
         },
-        tooltip: { shared: true, valuePrefix: areaMetric === 'revenue' ? 'R ' : undefined },
+        tooltip: { shared: true, valuePrefix: areaMetric === 'revenue' ? money.spacedPrefix : undefined },
         plotOptions: { areaspline: { stacking: 'normal', fillOpacity: 0.35, lineWidth: 2, marker: { enabled: false } } },
         series: areaSeries.series.map((item, index) => ({ type: 'areaspline' as const, name: item.name, data: item.data, color: CHART_PALETTE[index % CHART_PALETTE.length] })),
-    }), [areaMetric, areaSeries])
+    }), [areaMetric, areaSeries, money])
 
     return (
         <DashboardPage>
@@ -262,7 +262,7 @@ export const DirectorSectorsPage = () => {
                                         <Progress
                                             percent={Math.round((row.totalRevenue / maxSectorRevenue) * 100)}
                                             strokeColor={[CHART_COLORS.primary, CHART_COLORS.success, CHART_COLORS.violet, CHART_COLORS.teal, CHART_COLORS.amber, CHART_COLORS.pink, CHART_COLORS.cyan, CHART_COLORS.danger][index % 8]}
-                                            format={() => <strong>{compactCurrency(row.totalRevenue)}</strong>}
+                                            format={() => <strong>{compactCurrency(row.totalRevenue, money.prefix)}</strong>}
                                         />
                                     </button>
                                 ))}

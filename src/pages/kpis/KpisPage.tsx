@@ -45,7 +45,8 @@ import {
     type KpiPeriod,
     type KpiStatus,
 } from '@/services/kpiService'
-import { formatCurrencyZAR } from '@/services/smePerformanceMetrics'
+import { useMoney } from '@/hooks/useMoney'
+import { CURRENCIES } from '@/config/region'
 import { listWorkspacePrograms } from '@/services/workspaceProgramsService'
 import { KPI_CATALOGUE, type Kpi, type KpiDraft, type KpiKind, type KpiUnit } from '@/types/kpi'
 import '@/styles/kpis.css'
@@ -129,6 +130,7 @@ type FormValues = {
 
 export const KpisPage = () => {
     const { t } = useLanguage()
+    const money = useMoney()
     const { message, modal } = App.useApp()
     const { user } = useFullIdentity()
     const navigate = useNavigate()
@@ -264,7 +266,7 @@ export const KpisPage = () => {
         if (unit === 'percent') return `${value}%`
         if (unit === 'days') return value === 1 ? t('1 day') : t('{count} days', undefined, { count: value })
         if (unit === 'rating') return `${value.toFixed(1)} / 5`
-        if (unit === 'currency') return formatCurrencyZAR(value)
+        if (unit === 'currency') return money(value, { compact: 'auto' })
         return value.toLocaleString()
     }
 
@@ -331,7 +333,7 @@ export const KpisPage = () => {
         const size = Math.abs(diff)
         const unit = row.kpi.unit
         const amount = unit === 'percent' ? t('{count} pts', undefined, { count: size })
-            : unit === 'currency' ? formatCurrencyZAR(size)
+            : unit === 'currency' ? money(size, { compact: 'auto' })
                 : unit === 'days' ? formatValue('days', size)
                     : unit === 'rating' ? size.toFixed(1)
                         : size.toLocaleString()
@@ -365,7 +367,7 @@ export const KpisPage = () => {
     // which crashed the page (blank screen) as soon as the editor set the kind.
     const watchedUnit = Form.useWatch('unit', form)
     const unitInForm: KpiUnit = kind === 'system' ? KPI_CATALOGUE.find((item) => item.key === metric)?.unit || 'count' : kind === 'interventions' ? 'count' : watchedUnit || 'count'
-    const unitSuffix = unitInForm === 'percent' ? '%' : unitInForm === 'days' ? t('days') : unitInForm === 'rating' ? '/ 5' : unitInForm === 'currency' ? 'ZAR' : undefined
+    const unitSuffix = unitInForm === 'percent' ? '%' : unitInForm === 'days' ? t('days') : unitInForm === 'rating' ? '/ 5' : unitInForm === 'currency' ? money.code : undefined
 
     const save = async () => {
         if (!user) return
@@ -905,7 +907,7 @@ export const KpisPage = () => {
                                     <Select options={[
                                         { value: 'count', label: t('Count') },
                                         { value: 'percent', label: t('Percentage') },
-                                        { value: 'currency', label: t('Rand (ZAR)') },
+                                        { value: 'currency', label: money.currency === 'ZAR' ? t('Rand (ZAR)') : t(CURRENCIES[money.currency].label) },
                                         { value: 'number', label: t('Number') },
                                     ]} />
                                 </Form.Item>

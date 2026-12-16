@@ -1,4 +1,5 @@
 import { COMPLIANCE_DOCUMENT_CATALOGUE } from '@/config/complianceDocuments'
+import { formatMoney } from '@/utils/money'
 
 /**
  * The details a training company may ask of its client companies and their learners, taken from what the rest of
@@ -79,7 +80,8 @@ export const fieldsFor = (catalogue: DetailField[], keys: string[]) => catalogue
 export const detailLabel = (field: DetailField, value: unknown) => {
     if (value === undefined || value === null || value === '') return ''
     if (field.kind === 'select') return field.options?.find((item) => item.value === value)?.label || String(value)
-    if (field.kind === 'money') return new Intl.NumberFormat('en-ZA', { style: 'currency', currency: 'ZAR', maximumFractionDigits: 0 }).format(Number(value))
+    // In the signed-in company's currency (rand unless it chose another).
+    if (field.kind === 'money') return formatMoney(Number(value))
     if (field.kind === 'percent') return `${value}%`
     return String(value)
 }

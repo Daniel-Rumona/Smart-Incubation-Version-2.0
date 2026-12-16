@@ -78,6 +78,7 @@ import {
 import { useRegisterAgentPageContext } from '@/shared/hooks/useRegisterAgentPageContext'
 import '@/styles/dashboard.css'
 import '@/styles/director.css'
+import { useMoney } from '@/hooks/useMoney'
 import { useLanguage, tr } from '@/providers/LanguageProvider'
 
 type ProgramStatus = 'Active' | 'Inactive' | 'Upcoming' | 'Completed'
@@ -219,7 +220,6 @@ const asDate = (value: unknown) => {
     const parsed = dayjs(value as string)
     return parsed.isValid() ? parsed.format('YYYY-MM-DD') : undefined
 }
-const formatCurrency = (value: number) => new Intl.NumberFormat('en-ZA', { style: 'currency', currency: 'ZAR', maximumFractionDigits: 0 }).format(value || 0)
 const statusColor = (status: ProgramStatus) => status === 'Active' ? 'green' : status === 'Upcoming' ? 'blue' : status === 'Completed' ? 'purple' : 'default'
 
 const SUPPORT_OPTIONS: Array<{
@@ -258,6 +258,7 @@ const SUPPORT_OPTIONS: Array<{
 
 export const ProgramsPage = () => {
     const { t } = useLanguage()
+    const money = useMoney()
     const { message } = App.useApp()
     const { getSetting } = useSystemSettings()
     // A company whose team registers SMEs has no self-application, so there is no link to share.
@@ -701,7 +702,7 @@ export const ProgramsPage = () => {
         { title: t('Status'), dataIndex: 'status', width: 110, render: (value: ProgramStatus) => <Tag color={statusColor(value)}>{value}</Tag> },
         { title: t('Dates'), width: 180, render: (_, program) => `${program.startDate || '—'} → ${program.endDate || '—'}` },
         { title: t('Capacity'), dataIndex: 'maxCapacity', width: 100, align: 'right' },
-        { title: t('Budget'), dataIndex: 'budget', width: 150, align: 'right', render: (value: number) => formatCurrency(value) },
+        { title: t('Budget'), dataIndex: 'budget', width: 150, align: 'right', render: (value: number) => money(value || 0) },
         {
             title: t('Agent support'),
             dataIndex: 'agentSupportMode',
@@ -824,7 +825,7 @@ export const ProgramsPage = () => {
                                         <Row gutter={16}>
                                             <Col xs={24} md={6}><Form.Item name="startDate" label={t('Start date')}><DatePicker style={{ width: '100%' }} /></Form.Item></Col>
                                             <Col xs={24} md={6}><Form.Item name="endDate" label={t('End date')} dependencies={['startDate']} rules={[({ getFieldValue }) => ({ validator(_, value) { const start = getFieldValue('startDate'); return !value || !start || value.isAfter(start, 'day') || value.isSame(start, 'day') ? Promise.resolve() : Promise.reject(new Error('End date must be after start date.')) } })]}><DatePicker style={{ width: '100%' }} /></Form.Item></Col>
-                                            <Col xs={24} md={6}><Form.Item name="budget" label={t('Budget (ZAR)')}><InputNumber min={0} style={{ width: '100%' }} /></Form.Item></Col>
+                                            <Col xs={24} md={6}><Form.Item name="budget" label={t('Budget ({currency})', undefined, { currency: money.code })}><InputNumber min={0} style={{ width: '100%' }} /></Form.Item></Col>
                                             <Col xs={24} md={6}><Form.Item name="maxCapacity" label={t('Maximum capacity')}><InputNumber min={1} style={{ width: '100%' }} /></Form.Item></Col>
                                         </Row>
                                         <Form.Item name="openToExternalSmes" label={t('Who can join this program?')}>

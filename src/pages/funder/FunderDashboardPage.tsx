@@ -9,7 +9,7 @@ import { ProspectReachCard } from '@/components/prospects/ProspectFunnel'
 import { ThemedHighcharts } from '@/components/shared/ThemedHighcharts'
 import { useRegisterAgentPageContext } from '@/context/AgentPageContext'
 import { useLanguage } from '@/providers/LanguageProvider'
-import { formatCurrencyZAR } from '@/services/smePerformanceMetrics'
+import { useMoney } from '@/hooks/useMoney'
 import type { FunderActivity } from '@/services/funderService'
 import { useFunderData } from '@/pages/funder/useFunderData'
 import FunderOrgPanel from '@/components/funders/FunderOrgPanel'
@@ -33,6 +33,7 @@ type FeedItem =
 /** Funder home: is the money working? Delivery, growth and jobs, the revenue or jobs trend, and what happened lately. */
 export const FunderDashboardPage = () => {
     const { t } = useLanguage()
+    const money = useMoney()
     const navigate = useNavigate()
     const { data, loading, error, user } = useFunderData()
     const [metric, setMetric] = useState<'revenue' | 'jobs'>('revenue')
@@ -79,7 +80,7 @@ export const FunderDashboardPage = () => {
     const trendChart = useMemo<Highcharts.Options>(() => {
         const revenue = metric === 'revenue'
         const lastIndex = months.length - 1
-        const figure = (value: number) => (revenue ? `R ${compactAmount(value)}` : value.toLocaleString())
+        const figure = (value: number) => (revenue ? `${money.spacedPrefix}${compactAmount(value)}` : value.toLocaleString())
         return {
             // Revenue reads as a running level (area); jobs as a monthly headcount (columns).
             chart: { type: revenue ? 'areaspline' : 'column', height: 280, spacing: [16, 4, 4, 4] },
@@ -96,7 +97,7 @@ export const FunderDashboardPage = () => {
             tooltip: {
                 formatter() {
                     const index = Number(this.index ?? 0)
-                    const value = revenue ? formatCurrencyZAR(Number(this.y)) : Number(this.y).toLocaleString()
+                    const value = revenue ? money(Number(this.y), { compact: 'auto' }) : Number(this.y).toLocaleString()
                     const note = monthOpen && index === lastIndex && reporting ? `<br/>${t('{reported} of {total} SMEs have reported so far', undefined, { reported: reporting.reported, total: reporting.total })}` : ''
                     return `<b>${months[index]?.label || ''}</b><br/>${revenue ? t('Revenue') : t('Jobs')}: ${value}${note}`
                 },
@@ -125,7 +126,7 @@ export const FunderDashboardPage = () => {
                     : month.employees)),
             }],
         }
-    }, [metric, monthOpen, months, reporting, t])
+    }, [metric, money, monthOpen, months, reporting, t])
 
     const hasTrend = months.some((month) => (metric === 'revenue' ? month.revenue : month.employees))
     const deliveryTrend = (): AdminKpiTrend | undefined => {

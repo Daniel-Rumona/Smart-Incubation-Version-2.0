@@ -10,6 +10,7 @@ import DashboardPage from '@/components/shared/DashboardPage'
 import DashboardMetricCard from '@/components/shared/DashboardMetricCard'
 import { useActiveProgramId } from '@/hooks/useActiveProgramId'
 import { useFullIdentity } from '@/hooks/useFullIdentity'
+import { useMoney } from '@/hooks/useMoney'
 import { useLanguage } from '@/providers/LanguageProvider'
 import { loadControlTower, type ControlTowerSme } from '@/services/controlTowerService'
 import { BAND_LABEL, TRACK_LABEL, type Gate, type GateState, type ReadinessBand, type ReadinessTrack, type TrackKey } from '@/utils/readiness'
@@ -28,7 +29,6 @@ const GATE_ICON: Record<GateState, ReactNode> = {
 const SPRING = { type: 'spring', stiffness: 380, damping: 32 } as const
 
 type SortKey = 'attention' | 'ready' | 'name'
-const money = (value: number | null) => (value === null ? '—' : `R ${value.toLocaleString()}`)
 
 /* ---------- detail panel ---------- */
 
@@ -71,6 +71,8 @@ function TrackCard({ trackKey, track, focused }: { trackKey: TrackKey; track: Re
 
 function SmeDetail({ sme, lens, onBack }: { sme: ControlTowerSme; lens: TrackKey; onBack?: () => void }) {
   const { t } = useLanguage()
+  const currency = useMoney()
+  const money = (value: number | null) => (value === null ? '—' : `${currency.spacedPrefix}${currency.amount(value)}`)
   const { nextSteps } = sme.readiness
   // The tax gate sits in both tracks; under the track being viewed it belongs to that track. That track's steps come first.
   const steps = nextSteps

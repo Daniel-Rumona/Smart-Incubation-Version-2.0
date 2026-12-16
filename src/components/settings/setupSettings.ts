@@ -1,3 +1,4 @@
+import { COUNTRIES, CURRENCIES } from '@/config/region'
 import type { InterventionDeliveryRole } from '@/types/companySettings'
 
 // Company setup settings a director can ask the platform admin to change, and their options.
@@ -9,6 +10,8 @@ export type SetupSettingKey =
   | 'hasDepartments'
   | 'hasBranches'
   | 'branchScopedManagement'
+  | 'country'
+  | 'currency'
   | 'other'
 
 // Labels are English: they go into the request the platform admin reads. The modal translates them for display.
@@ -20,6 +23,8 @@ export const SETUP_SETTINGS: Record<SetupSettingKey, string> = {
   hasDepartments: 'Departments',
   hasBranches: 'Branches or offices',
   branchScopedManagement: 'Managers see only their own branch',
+  country: 'Country',
+  currency: 'Currency',
   other: 'Something else',
 }
 
@@ -40,6 +45,10 @@ export const DELIVERY_ROLE_LABELS: Record<InterventionDeliveryRole, string> = {
   operations: 'Operations',
 }
 
+// Where the incubator works and the currency money is shown in (src/config/region.ts).
+export const COUNTRY_OPTIONS: Record<string, string> = Object.fromEntries(Object.entries(COUNTRIES).map(([code, info]) => [code, info.label]))
+export const CURRENCY_OPTIONS: Record<string, string> = Object.fromEntries(Object.entries(CURRENCIES).map(([code, info]) => [code, info.label]))
+
 const YES_NO: Record<string, string> = { yes: 'Yes', no: 'No' }
 export const OPTIONS_FOR: Partial<Record<SetupSettingKey, Record<string, string>>> = {
   assignmentModel: ASSIGNMENT_OPTIONS,
@@ -47,4 +56,6 @@ export const OPTIONS_FOR: Partial<Record<SetupSettingKey, Record<string, string>
   hasDepartments: YES_NO,
   hasBranches: YES_NO,
   branchScopedManagement: YES_NO,
+  country: COUNTRY_OPTIONS,
+  currency: CURRENCY_OPTIONS,
 }

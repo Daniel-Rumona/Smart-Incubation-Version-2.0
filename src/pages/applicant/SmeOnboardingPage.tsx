@@ -13,6 +13,7 @@ import { ProgramLinkJoin } from '@/components/applicant/ProgramLinkJoin'
 import { listOpenPrograms, listProgramsForCompany, type OpenWorkspaceProgram, type WorkspaceProgram } from '@/services/workspaceProgramsService'
 import type { SmeOnboardingPath } from '@/types/smeOnboarding'
 import { useLanguage, tr } from '@/providers/LanguageProvider'
+import { currencyCodeLabel, formatMoney } from '@/utils/money'
 
 const { Text, Paragraph } = Typography
 
@@ -258,7 +259,7 @@ export default function SmeOnboardingPage() {
             <div>
               <Text strong>{t('What\'s your budget for consulting support?')}</Text>
               <Space.Compact style={{ width: '100%', marginTop: 8 }}>
-                <Select value={currency} onChange={setCurrency} style={{ width: 100 }} options={['USD', 'ZAR', 'ZWL'].map((value) => ({ value, label: value }))} />
+                <Select value={currency} onChange={setCurrency} style={{ width: 100 }} options={['USD', 'ZWG', 'ZAR'].map((value) => ({ value, label: currencyCodeLabel(value) }))} />
                 <InputNumber min={0} value={consultingBudget} onChange={(value) => setConsultingBudget(Number(value) || undefined)} style={{ width: '100%' }} placeholder={t('e.g. 5000')} />
               </Space.Compact>
               <Paragraph type="secondary" style={{ marginTop: 6, marginBottom: 0 }}>
@@ -302,7 +303,7 @@ export default function SmeOnboardingPage() {
             <Text strong>{t('Review your answers')}</Text>
             <Descriptions column={1} bordered size="small">
               <Descriptions.Item label={t('Company')}>{hasCompany ? selectedCompany?.name || companyCode : t('General SME (no company)')}</Descriptions.Item>
-              {!hasCompany && <Descriptions.Item label={t('Budget')}>{consultingBudget ? `${currency} ${consultingBudget}` : t('Not specified')}</Descriptions.Item>}
+              {!hasCompany && <Descriptions.Item label={t('Budget')}>{consultingBudget ? formatMoney(consultingBudget, { currency }) : t('Not specified')}</Descriptions.Item>}
               <Descriptions.Item label={t('Programme')}>{selectedProgram?.name || t('None selected yet')}</Descriptions.Item>
               {!hasCompany && !selectedProgramId && <Descriptions.Item label={t('Next step')}>{t('Browse consultants and agents')}</Descriptions.Item>}
             </Descriptions>

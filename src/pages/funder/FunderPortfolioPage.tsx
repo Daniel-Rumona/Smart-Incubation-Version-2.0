@@ -18,7 +18,7 @@ import {
     funderOrgErrorMessage, removeFunderLink, subscribeOrganisationLinks, subscribeOwnOrganisation, type FunderLink, type FunderOrganisation,
 } from '@/services/funderOrganisationsService'
 import { ALL_IMPLEMENTORS, isOrgFunder, loadDataScope } from '@/services/funderScopeService'
-import { formatCurrencyZAR } from '@/services/smePerformanceMetrics'
+import { useMoney } from '@/hooks/useMoney'
 import { loadFunderCompliance, type FunderComplianceSummary } from '@/services/funderComplianceService'
 import { isBehind } from '@/services/funderService'
 import { CHART_COLORS } from '@/config/chartPalette'
@@ -27,11 +27,6 @@ import '@/styles/director.css'
 import '@/styles/funder.css'
 import '@/styles/funder-organisations.css'
 
-const shortRand = (value: number) => {
-    if (value >= 1_000_000) return `R${(value / 1_000_000).toFixed(1).replace(/\.0$/, '')}m`
-    if (value >= 1_000) return `R${Math.round(value / 1_000)}k`
-    return formatCurrencyZAR(value)
-}
 
 type Implementor = { code: string; name: string; links: FunderLink[] }
 
@@ -74,6 +69,8 @@ export const FunderPortfolioPage = () => {
 
 function OrganisationPortfolio() {
     const { t } = useLanguage()
+    // Short form for funding figures: R50.7m, US$850k.
+    const shortMoney = useMoney().short
     const { message } = App.useApp()
     const { user } = useFullIdentity()
     const { activeImplementor } = useActiveImplementor()
@@ -202,7 +199,7 @@ function OrganisationPortfolio() {
             rows: smesOfImplementor(row.code),
             funding: money.total === null
                 ? <Typography.Text type="secondary">{t('Not entered yet')}</Typography.Text>
-                : <span><b>{shortRand(money.total)}</b>{money.recorded < money.of && <Typography.Text type="secondary" className="director-small"> {t('on {count} of {total}', undefined, { count: money.recorded, total: money.of })}</Typography.Text>}</span>,
+                : <span><b>{shortMoney(money.total)}</b>{money.recorded < money.of && <Typography.Text type="secondary" className="director-small"> {t('on {count} of {total}', undefined, { count: money.recorded, total: money.of })}</Typography.Text>}</span>,
             onOpen: () => goImplementor(row.code),
         })
     }
@@ -324,7 +321,7 @@ function OrganisationPortfolio() {
                         icon={<DollarOutlined />}
                         iconClassName="is-participants"
                         label={t('Funding committed')}
-                        value={funding.total === null ? '—' : shortRand(funding.total)}
+                        value={funding.total === null ? '—' : shortMoney(funding.total)}
                         hint={funding.of ? t('{count} of {total} programmes have an amount', undefined, { count: funding.recorded, total: funding.of }) : undefined}
                     />
                 </Col>

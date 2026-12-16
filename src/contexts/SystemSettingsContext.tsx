@@ -2,6 +2,8 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState, t
 import { doc, getDoc } from 'firebase/firestore'
 import { db } from '@/firebase'
 import { useFullIdentity } from '@/hooks/useFullIdentity'
+import { resolveCountry, resolveCurrency, setActiveCountry } from '@/config/region'
+import { setActiveCurrency } from '@/utils/money'
 
 type SystemSettings = Record<string, unknown>
 
@@ -33,6 +35,8 @@ export const SystemSettingsProvider = ({ children }: PropsWithChildren) => {
   // (not just their company: an SME without a companyCode would otherwise keep the signed-out, empty settings).
   const load = useCallback(async () => {
     if (!uid) {
+      setActiveCurrency(resolveCurrency(null))
+      setActiveCountry(resolveCountry(null))
       setSettings({})
       setLoadedFor(null)
       return
@@ -46,12 +50,16 @@ export const SystemSettingsProvider = ({ children }: PropsWithChildren) => {
         // What each plan tier includes (edited on the admin Company plans page); optional, defaults apply without it.
         getDoc(doc(db, 'systemSettings', 'plans')).catch(() => null),
       ])
-      setSettings(Object.assign(
+      const merged: SystemSettings = Object.assign(
         {},
         globalSnapshot.exists() ? globalSnapshot.data() : {},
         companySnapshot?.exists() ? companySnapshot.data() : {},
         plansSnapshot?.exists() ? { planDefinitions: plansSnapshot.data() } : {},
-      ))
+      )
+      // Code outside React follows the company's currency and country too (components use useMoney() / useCountry()).
+      setActiveCurrency(resolveCurrency(merged))
+      setActiveCountry(resolveCountry(merged))
+      setSettings(merged)
     } catch (error) {
       console.warn('Could not load system settings; using defaults.', error)
     } finally {

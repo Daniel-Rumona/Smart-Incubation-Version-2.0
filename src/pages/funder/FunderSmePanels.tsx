@@ -7,7 +7,7 @@ import { ThemedHighcharts } from '@/components/shared/ThemedHighcharts'
 import { useLanguage } from '@/providers/LanguageProvider'
 import { isBehind } from '@/services/funderService'
 import { loadSmeDetail, type SmeDetail as SmeDetailData, type SmeSupportItem } from '@/services/funderSmeDetailService'
-import { formatCurrencyZAR } from '@/services/smePerformanceMetrics'
+import { useMoney } from '@/hooks/useMoney'
 import type { DirectorPortfolioSme } from '@/types/director'
 import '@/styles/operations-compliance.css'
 import '@/styles/funder.css'
@@ -129,6 +129,7 @@ const SUPPORT_SHOWN = 8
 
 function SmeDetail({ sme }: { sme: DirectorPortfolioSme }) {
   const { t } = useLanguage()
+  const money = useMoney()
   const [detail, setDetail] = useState<SmeDetailData | null>(null)
   const [detailFor, setDetailFor] = useState<string>()
   const [allSupport, setAllSupport] = useState(false)
@@ -169,16 +170,16 @@ function SmeDetail({ sme }: { sme: DirectorPortfolioSme }) {
     legend: { align: 'right', verticalAlign: 'top', itemDistance: 14, symbolRadius: 6 },
     xAxis: { categories: sme.trend.map((point) => point.month), lineWidth: 0, tickLength: 0 },
     yAxis: [
-      { title: { text: undefined }, min: 0, gridLineDashStyle: 'Dash', labels: { formatter() { return `R${Math.round(Number(this.value) / 1000)}k` } } },
+      { title: { text: undefined }, min: 0, gridLineDashStyle: 'Dash', labels: { formatter() { return `${money.prefix}${Math.round(Number(this.value) / 1000)}k` } } },
       { title: { text: undefined }, min: 0, allowDecimals: false, opposite: true, gridLineWidth: 0 },
     ],
     tooltip: { shared: true },
     plotOptions: { areaspline: { lineWidth: 2, marker: { radius: 3 }, fillOpacity: 0.12 }, column: { borderRadius: 3, pointPadding: 0.25 } },
     series: [
       { type: 'column', name: t('Employees'), yAxis: 1, color: 'rgba(22, 163, 74, .45)', data: sme.trend.map((point) => point.employees) },
-      { type: 'areaspline', name: t('Revenue'), color: '#6d5dfb', data: sme.trend.map((point) => point.revenue), tooltip: { valuePrefix: 'R ' } },
+      { type: 'areaspline', name: t('Revenue'), color: '#6d5dfb', data: sme.trend.map((point) => point.revenue), tooltip: { valuePrefix: money.spacedPrefix } },
     ],
-  }), [sme.trend, t])
+  }), [money, sme.trend, t])
 
   const support = detail?.support || []
   const shownSupport = allSupport ? support : support.slice(0, SUPPORT_SHOWN)
@@ -211,7 +212,7 @@ function SmeDetail({ sme }: { sme: DirectorPortfolioSme }) {
       {reasons.length > 0 && <Alert type={sme.risk === 'High' ? 'error' : 'warning'} showIcon className="sme-detail-reasons" message={reasons.join(' · ')} />}
 
       <div className="sme-detail-figures">
-        <div><span>{t('Revenue')}</span><b>{formatCurrencyZAR(sme.metrics.revenue)}</b><small>{revenueChange === null ? t('Needs two reports') : t('{change}% since joining', undefined, { change: `${revenueChange > 0 ? '+' : ''}${revenueChange}` })}</small></div>
+        <div><span>{t('Revenue')}</span><b>{money(sme.metrics.revenue, { compact: 'auto' })}</b><small>{revenueChange === null ? t('Needs two reports') : t('{change}% since joining', undefined, { change: `${revenueChange > 0 ? '+' : ''}${revenueChange}` })}</small></div>
         <div><span>{t('Employees')}</span><b>{sme.metrics.employees.toLocaleString()}</b><small>{jobsChange === null ? t('Needs two reports') : t('{change} since joining', undefined, { change: `${jobsChange > 0 ? '+' : ''}${jobsChange}` })}</small></div>
         <div><span>{t('Customers')}</span><b>{sme.metrics.customers ? sme.metrics.customers.toLocaleString() : '—'}</b><small>{t('Latest report')}</small></div>
         <div><span>{t('Support done')}</span><b>{delivery === null ? '—' : `${delivery}%`}</b><small>{sme.execution.required ? t('{completed} of {required} required', undefined, { completed: sme.execution.completed, required: sme.execution.required }) : t('Nothing required yet')}</small></div>

@@ -2,6 +2,7 @@ import dayjs, { type Dayjs } from 'dayjs'
 import { countsForDiscontinued } from '@/services/discontinuedSmes'
 import { isAssignmentCompleted, requiredCount } from '@/services/directorPortfolioService'
 import type { SmeImpact } from '@/services/impactAnalyticsService'
+import { formatMoney } from '@/utils/money'
 import {
   appointmentStatusLabel,
   assignmentDate,
@@ -187,6 +188,8 @@ type Input = {
   previousDelivery: DeliveryAsAt
   impact: { smes: SmeImpact[] } | null
   revenueTrend: { labels: string[], current: number[], previous: number[] }
+  /** The incubator's currency (useMoney().currency); the signed-in company's when left out. */
+  currency?: string
 }
 
 const requestedAreas = (application: ApplicationDoc) => (application.interventions?.required || []).map((item) => areaOf(item.areaOfSupport || item.area))
@@ -426,7 +429,7 @@ const growthOf = (smes: SmeImpact[]) => {
   return start > 0 ? Math.round(((latest - start) / start) * 100) : null
 }
 
-const growthTab = ({ impact, records, revenueTrend }: Input, programmeNames: Map<string, string>): AnalyticsTab => {
+const growthTab = ({ impact, records, revenueTrend, currency }: Input, programmeNames: Map<string, string>): AnalyticsTab => {
   const smes = impact?.smes || []
   const sectorOf = new Map(records.participants.map((participant) => [participant.id, text(participant.sector, 'Unspecified')]))
   const grouped = (keyOf: (sme: SmeImpact) => string) => {
@@ -456,7 +459,7 @@ const growthTab = ({ impact, records, revenueTrend }: Input, programmeNames: Map
         cells: {
           sme: sme.name,
           programme: programmeOf(sme),
-          revenue: sme.revenueLatest === null ? 'Not recorded' : `${sme.revenueStart !== null ? `R ${Math.round(sme.revenueStart).toLocaleString('en-ZA')} → ` : ''}R ${Math.round(sme.revenueLatest).toLocaleString('en-ZA')}`,
+          revenue: sme.revenueLatest === null ? 'Not recorded' : `${sme.revenueStart !== null ? `${formatMoney(sme.revenueStart, { currency })} → ` : ''}${formatMoney(sme.revenueLatest, { currency })}`,
           change: sme.revenueChange === null ? '—' : `${sme.revenueChange > 0 ? '+' : ''}${sme.revenueChange}%`,
           jobs: sme.jobsChange === null ? '—' : `${sme.jobsChange > 0 ? '+' : ''}${sme.jobsChange}`,
         },

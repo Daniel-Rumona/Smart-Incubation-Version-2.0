@@ -9,15 +9,19 @@ import { useFullIdentity } from '@/hooks/useFullIdentity'
 import { saveComplianceDocument, uploadComplianceFile } from '@/services/operationsComplianceService'
 import { createOperationsParticipant, getProgramOnboardingConfig, type NewParticipant, type OnboardingQuestion, type ProgramOnboardingConfig } from '@/services/operationsParticipantOnboardingService'
 import { useLanguage } from '@/providers/LanguageProvider'
+import { useCountry } from '@/hooks/useMoney'
+import { provincesFor } from '@/config/region'
 import '@/styles/operations-participants.css'
 
-const provinces = ['Eastern Cape', 'Free State', 'Gauteng', 'KwaZulu-Natal', 'Limpopo', 'Mpumalanga', 'North West', 'Northern Cape', 'Western Cape']
 const stages = ['Startup', 'Growth', 'Mature', 'Decline']
 const detailFields: Array<keyof NewParticipant> = ['participantName', 'email', 'businessName']
 
 export const ParticipantOnboardingPage = () => {
   const { message } = App.useApp()
   const { t } = useLanguage()
+  // Provinces and B-BBEE follow the incubator's country (B-BBEE is South African only).
+  const { country, isZimbabwe } = useCountry()
+  const provinces = provincesFor(country)
   const navigate = useNavigate()
   const { user } = useFullIdentity()
   const { activeProgramId, isAllPrograms } = useActiveProgramId()
@@ -129,7 +133,7 @@ export const ParticipantOnboardingPage = () => {
           <Col xs={24} md={12}><Form.Item name="sector" label={t('common.sector')}><Select showSearch allowClear placeholder={t('Select sector')} options={BUSINESS_SECTORS.map((value) => ({ value, label: t(value) }))} /></Form.Item></Col>
           <Col xs={24} md={12}><Form.Item name="stage" label={t('operations.participants.stage')}><Select allowClear options={stages.map((value) => ({ value, label: t(value) }))} /></Form.Item></Col>
           <Col xs={24} md={12}><Form.Item name="province" label={t('common.province')}><Select showSearch options={provinces.map((value) => ({ value, label: value }))} /></Form.Item></Col>
-          <Col xs={24} md={12}><Form.Item name="beeLevel" label={t('common.beeLevel')}><Select allowClear placeholder={t('Select level')} options={BEE_LEVELS.map((value) => ({ value, label: t(value) }))} /></Form.Item></Col>
+          {!isZimbabwe && <Col xs={24} md={12}><Form.Item name="beeLevel" label={t('common.beeLevel')}><Select allowClear placeholder={t('Select level')} options={BEE_LEVELS.map((value) => ({ value, label: t(value) }))} /></Form.Item></Col>}
         </Row>
         {hasQuestions && <Space orientation="vertical" className="operations-onboarding-section" style={stepKey === 'questions' ? undefined : { display: 'none' }}>
           {config?.questions.map(questionField)}
@@ -156,7 +160,7 @@ export const ParticipantOnboardingPage = () => {
             { key: 'sector', label: t('common.sector'), children: values.sector ? t(values.sector) : '—' },
             { key: 'stage', label: t('operations.participants.stage'), children: values.stage ? t(values.stage) : '—' },
             { key: 'province', label: t('common.province'), children: values.province || '—' },
-            { key: 'bee', label: t('common.beeLevel'), children: values.beeLevel ? t(values.beeLevel) : '—' },
+            ...(isZimbabwe ? [] : [{ key: 'bee', label: t('common.beeLevel'), children: values.beeLevel ? t(values.beeLevel) : '—' }]),
             { key: 'program', label: t('operations.participants.programme'), children: config?.name },
             ...(hasQuestions ? [{ key: 'questions', label: t('operations.participants.questions'), children: Object.keys(values.onboardingAnswers || {}).length }] : []),
             ...(hasDocuments ? [{ key: 'documents', label: t('Compliance documents'), children: Object.keys(documents).length }] : []),

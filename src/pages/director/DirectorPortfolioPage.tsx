@@ -46,6 +46,7 @@ import { useActiveImplementor } from '@/hooks/useActiveImplementor'
 import { useRegisterAgentPageContext } from '@/shared/hooks/useRegisterAgentPageContext'
 import type { DirectorPortfolioSme, DirectorRisk, DirectorStage } from '@/types/director'
 import '@/styles/director.css'
+import { useMoney } from '@/hooks/useMoney'
 import { useLanguage, tr } from '@/providers/LanguageProvider'
 
 const { useBreakpoint } = Grid
@@ -54,14 +55,6 @@ const DESKTOP_PAGE_SIZE = 8
 const MOBILE_PAGE_SIZE = 5
 
 const percent = (numerator: number, denominator: number) => (denominator > 0 ? Math.round((numerator / denominator) * 100) : 0)
-
-const formatCurrency = (value: number) =>
-  new Intl.NumberFormat('en-ZA', {
-    style: 'currency',
-    currency: 'ZAR',
-    minimumFractionDigits: 0,
-    maximumFractionDigits: 0,
-  }).format(value || 0)
 
 const riskColor = (risk: DirectorRisk) => {
   if (risk === 'High') return 'red'
@@ -99,6 +92,7 @@ const SmeAvatar = ({ sme, size }: { sme: DirectorPortfolioSme, size?: number }) 
 
 export const DirectorPortfolioPage = () => {
   const { t } = useLanguage()
+  const money = useMoney()
   const { message } = App.useApp()
   const screens = useBreakpoint()
   const isMobile = !screens.md
@@ -207,7 +201,7 @@ export const DirectorPortfolioPage = () => {
       chart: { type: 'column', height: isMobile ? 240 : 300, ...(isMobile ? { spacing: [8, 4, 8, 4] } : {}) },
       title: { text: tr('Growth Trend'), ...(isMobile ? { style: { fontSize: '14px' } } : {}) },
       xAxis: { categories: trend.map(item => item.month) },
-      yAxis: [{ title: { text: isMobile ? undefined : tr('Revenue (ZAR)') } }, { title: { text: isMobile ? undefined : tr('Employees') }, opposite: true, allowDecimals: false }],
+      yAxis: [{ title: { text: isMobile ? undefined : tr('Revenue ({currency})', undefined, { currency: money.code }) } }, { title: { text: isMobile ? undefined : tr('Employees') }, opposite: true, allowDecimals: false }],
       tooltip: { shared: true },
       plotOptions: { column: { borderRadius: 6 } },
       series: [
@@ -215,7 +209,7 @@ export const DirectorPortfolioPage = () => {
         { name: tr('Employees'), type: 'line', data: trend.map(item => item.employees), yAxis: 1 },
       ],
     }
-  }, [isMobile, selected])
+  }, [isMobile, money.code, selected])
 
   const pageSize = isMobile ? MOBILE_PAGE_SIZE : DESKTOP_PAGE_SIZE
   const pagedRows = useMemo(() => filtered.slice((page - 1) * pageSize, page * pageSize), [filtered, page, pageSize])
@@ -259,7 +253,7 @@ export const DirectorPortfolioPage = () => {
       ),
       sorter: (a, b) => a.progress - b.progress,
     },
-    { title: t('Revenue'), key: 'revenue', width: 160, render: (_, row) => <span>{formatCurrency(row.metrics.revenue)}</span>, sorter: (a, b) => a.metrics.revenue - b.metrics.revenue },
+    { title: t('Revenue'), key: 'revenue', width: 160, render: (_, row) => <span>{money(row.metrics.revenue)}</span>, sorter: (a, b) => a.metrics.revenue - b.metrics.revenue },
     { title: t('Employees'), key: 'employees', width: 120, align: 'right', render: (_, row) => row.metrics.employees, sorter: (a, b) => a.metrics.employees - b.metrics.employees },
     { title: t('Status'), dataIndex: 'status', key: 'status', width: 130, render: value => <Tag color={statusColor(value)}>{value}</Tag> },
     {
@@ -297,7 +291,7 @@ export const DirectorPortfolioPage = () => {
       <Progress percent={row.progress} size="small" status={row.risk === 'High' ? 'exception' : row.progress >= 80 ? 'success' : 'active'} />
       <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8 }}>
         <span className="director-muted">{t('Revenue')}</span>
-        <strong>{formatCurrency(row.metrics.revenue)}</strong>
+        <strong>{money(row.metrics.revenue)}</strong>
       </div>
     </div>
   )
@@ -318,7 +312,7 @@ export const DirectorPortfolioPage = () => {
         </Col>
 
         <Col xs={12} md={6}>
-          <DashboardMetricCard loading={loading} icon={<DollarOutlined />} iconClassName="is-participants" label={t('Portfolio Revenue')} value={formatCurrency(kpis.totalValue)} />
+          <DashboardMetricCard loading={loading} icon={<DollarOutlined />} iconClassName="is-participants" label={t('Portfolio Revenue')} value={money(kpis.totalValue)} />
         </Col>
       </Row>
 
@@ -459,7 +453,7 @@ export const DirectorPortfolioPage = () => {
           <>
             <Row gutter={[12, 12]}>
               <Col xs={12} md={6}>
-                <DashboardMetricCard icon={<DollarOutlined />} iconClassName="is-participants" label={t('Revenue')} value={formatCurrency(selected.metrics.revenue)} />
+                <DashboardMetricCard icon={<DollarOutlined />} iconClassName="is-participants" label={t('Revenue')} value={money(selected.metrics.revenue)} />
               </Col>
               <Col xs={12} md={6}>
                 <DashboardMetricCard icon={<TeamOutlined />} iconClassName="is-users" label={t('Employees')} value={selected.metrics.employees} />

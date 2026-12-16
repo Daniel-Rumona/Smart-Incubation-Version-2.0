@@ -68,6 +68,7 @@ import { ConversationMode } from '@/components/agent/ConversationMode'
 import { TypingGreeting } from '@/components/agent/TypingGreeting'
 import { summariseConsultantWork } from '@/pages/consultant/consultantWorkSummary'
 import '@/styles/agentic-home.css'
+import { formatMoney } from '@/utils/money'
 import { useLanguage, tr } from '@/providers/LanguageProvider'
 import { singleActionFooter } from '@/components/shared/modalFooter'
 import { formatStatus } from '@/utils/status'
@@ -479,7 +480,7 @@ export const AgenticHomePage = () => {
                     const work = summariseConsultantWork(mine)
                     const completed = work.completed.length
                     const budget = typeof user.consultingBudget === 'number'
-                        ? new Intl.NumberFormat('en-ZA', { style: 'currency', currency: 'ZAR', maximumFractionDigits: 0 }).format(user.consultingBudget)
+                        ? formatMoney(user.consultingBudget)
                         : t('Not set')
                     setOverview({
                         roleLabel: roleNames[user.role],

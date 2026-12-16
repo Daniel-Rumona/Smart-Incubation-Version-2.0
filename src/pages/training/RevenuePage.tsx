@@ -17,7 +17,8 @@ import { listEsgReports } from '@/services/esgReportsService'
 import { listCompanyTrainingLearners, listTrainingClasses } from '@/services/trainingService'
 import { useRegisterAgentPageContext } from '@/shared/hooks/useRegisterAgentPageContext'
 import { useLanguage } from '@/providers/LanguageProvider'
-import { classDatesLabel, rand } from '@/utils/trainingFormat'
+import { classDatesLabel } from '@/utils/trainingFormat'
+import { useMoney } from '@/hooks/useMoney'
 import type { ClientRevenueEntry, ClientRevenueValues, RevenueService } from '@/types/clientRevenue'
 import type { EsgReport } from '@/types/esg'
 import type { TrainingClass } from '@/types/training'
@@ -45,6 +46,7 @@ const RevenueFormModal = ({ entry, classes, reports, organisations, showEsg, onC
     onSaved: () => void
 }) => {
     const { t } = useLanguage()
+    const money = useMoney()
     const { message } = App.useApp()
     const { user } = useFullIdentity()
     const [form] = Form.useForm<FormValues>()
@@ -114,8 +116,8 @@ const RevenueFormModal = ({ entry, classes, reports, organisations, showEsg, onC
                 <Form.Item name="description" label={t('Description')}><Input maxLength={200} placeholder={showEsg ? t('e.g. 5 learners, ESG Awareness Training') : t('e.g. 5 learners, one-day course')} /></Form.Item>
                 <Row gutter={12}>
                     <Col xs={24} sm={12}>
-                        <Form.Item name="amount" label={t('Amount (ZAR)')} rules={[{ required: true }, { type: 'number', min: 0.01, message: t('Enter the amount.') }]}>
-                            <InputNumber style={{ width: '100%' }} min={0} step={100} prefix="R" />
+                        <Form.Item name="amount" label={t('Amount ({currency})', undefined, { currency: money.code })} rules={[{ required: true }, { type: 'number', min: 0.01, message: t('Enter the amount.') }]}>
+                            <InputNumber style={{ width: '100%' }} min={0} step={100} prefix={money.prefix} />
                         </Form.Item>
                     </Col>
                     <Col xs={24} sm={12}>
@@ -132,6 +134,7 @@ const RevenueFormModal = ({ entry, classes, reports, organisations, showEsg, onC
 
 export default function RevenuePage() {
     const { t } = useLanguage()
+    const money = useMoney()
     const { message } = App.useApp()
     const { user } = useFullIdentity()
     const { settings } = useSystemSettings()
@@ -182,15 +185,15 @@ export default function RevenuePage() {
         chart: { type: 'column', height: 280 },
         title: { text: undefined },
         xAxis: { categories: months.map((month) => dayjs(`${month}-01`).format('MMM YY')) },
-        yAxis: { title: { text: 'ZAR' }, min: 0 },
-        tooltip: { shared: true, valuePrefix: 'R ' },
+        yAxis: { title: { text: money.code }, min: 0 },
+        tooltip: { shared: true, valuePrefix: money.spacedPrefix },
         plotOptions: { column: { stacking: 'normal' } },
         series: (showEsg ? ['training', 'esg_reporting', 'other'] as RevenueService[] : ['training', 'other'] as RevenueService[]).map((service) => ({
             type: 'column' as const,
             name: { training: t('Training'), esg_reporting: t('ESG reporting'), other: t('Other') }[service],
             data: months.map((month) => sum(all.filter((row) => row.service === service && row.date.startsWith(month)))),
         })),
-    }), [all, months, showEsg, t])
+    }), [all, money, months, showEsg, t])
 
     useRegisterAgentPageContext({
         pageKey: 'training-revenue',
@@ -225,7 +228,7 @@ export default function RevenuePage() {
         { title: t('Date'), dataIndex: 'date', render: (value: string) => dayjs(value).format('D MMM YYYY') },
         { title: t('Client organisation'), dataIndex: 'organisation' },
         { title: t('For'), key: 'for', render: (_, entry) => <Space orientation="vertical" size={0}>{serviceTag(entry.service)}<Typography.Text type="secondary">{forLabel(entry) || entry.description}</Typography.Text></Space> },
-        { title: t('Amount'), dataIndex: 'amount', align: 'right', render: (value: number) => <Typography.Text strong>{rand(value)}</Typography.Text> },
+        { title: t('Amount'), dataIndex: 'amount', align: 'right', render: (value: number) => <Typography.Text strong>{money(value)}</Typography.Text> },
         { title: t('Status'), dataIndex: 'status', render: (value: string, entry) => value === 'paid' ? <Tag color="green">{t('Paid')}{entry.paidOn ? ` ${dayjs(entry.paidOn).format('D MMM')}` : ''}</Tag> : <Tag color="gold">{t('Invoiced')}</Tag> },
         {
             title: '',
@@ -245,10 +248,10 @@ export default function RevenuePage() {
     return (
         <DashboardPage className="training-page">
             <Row gutter={[14, 14]} className="dashboard-metrics-row">
-                <Col xs={12} lg={6}><DashboardMetricCard loading={!entries} icon={<DollarOutlined />} label={t('This month')} value={rand(thisMonth)} /></Col>
-                <Col xs={12} lg={6}><DashboardMetricCard loading={!entries} icon={<RiseOutlined />} label={t('Last 12 months')} value={rand(last12)} /></Col>
-                <Col xs={12} lg={6}><DashboardMetricCard loading={!entries} icon={<WalletOutlined />} label={t('Paid (12 months)')} value={rand(paid)} /></Col>
-                <Col xs={12} lg={6}><DashboardMetricCard loading={!entries} icon={<WalletOutlined />} label={t('Outstanding')} value={rand(outstanding)} /></Col>
+                <Col xs={12} lg={6}><DashboardMetricCard loading={!entries} icon={<DollarOutlined />} label={t('This month')} value={money(thisMonth)} /></Col>
+                <Col xs={12} lg={6}><DashboardMetricCard loading={!entries} icon={<RiseOutlined />} label={t('Last 12 months')} value={money(last12)} /></Col>
+                <Col xs={12} lg={6}><DashboardMetricCard loading={!entries} icon={<WalletOutlined />} label={t('Paid (12 months)')} value={money(paid)} /></Col>
+                <Col xs={12} lg={6}><DashboardMetricCard loading={!entries} icon={<WalletOutlined />} label={t('Outstanding')} value={money(outstanding)} /></Col>
             </Row>
             <Card title={t('Revenue per month')} style={{ marginBottom: 16 }}>
                 <ThemedHighcharts options={chart as Highcharts.Options} />
@@ -270,7 +273,7 @@ export default function RevenuePage() {
                     <Space orientation="vertical" style={{ width: '100%' }}>
                         <Space style={{ justifyContent: 'space-between', width: '100%' }}>
                             <Typography.Text strong>{entry.organisation}</Typography.Text>
-                            <Typography.Text strong>{rand(entry.amount)}</Typography.Text>
+                            <Typography.Text strong>{money(entry.amount)}</Typography.Text>
                         </Space>
                         <Space wrap>{serviceTag(entry.service)}<Typography.Text type="secondary">{dayjs(entry.date).format('D MMM YYYY')}</Typography.Text></Space>
                         <Space><Button size="small" icon={<EditOutlined />} onClick={() => setEditing(entry)}>{t('Edit')}</Button></Space>

@@ -8,7 +8,8 @@ import { useRegisterAgentPageContext } from '@/context/AgentPageContext'
 import { useActiveImplementor } from '@/hooks/useActiveImplementor'
 import { useActiveProgramId } from '@/hooks/useActiveProgramId'
 import { useLanguage } from '@/providers/LanguageProvider'
-import { formatCurrencyZAR } from '@/services/smePerformanceMetrics'
+import { useMoney } from '@/hooks/useMoney'
+import type { MoneyFormatter } from '@/utils/money'
 import { loadFunderCompliance, type FunderComplianceSummary } from '@/services/funderComplianceService'
 import type { FunderKpi } from '@/services/funderService'
 import type { KpiUnit } from '@/types/kpi'
@@ -23,10 +24,10 @@ const BAD = CHART_COLORS.danger
 const STATUS_LABEL: Record<FunderKpi['status'], string> = { met: 'Met', on_track: 'On track', behind: 'Behind', no_target: 'No target', no_data: 'No data yet' }
 const LABEL_STYLE = { textOutline: 'none', fontWeight: '600' }
 
-const formatKpi = (value: number | null, unit: KpiUnit) => {
+const formatKpi = (value: number | null, unit: KpiUnit, money: MoneyFormatter) => {
     if (value === null) return '—'
     if (unit === 'percent') return `${value}%`
-    if (unit === 'currency') return formatCurrencyZAR(value)
+    if (unit === 'currency') return money(value, { compact: 'auto' })
     if (unit === 'days') return `${value} d`
     if (unit === 'rating') return `${value} / 5`
     return value.toLocaleString()
@@ -42,6 +43,7 @@ const rateColour = (rate: number) => (rate < 45 ? BAD : rate < 65 ? WARN : GOOD)
  */
 export const FunderAnalyticsPage = () => {
     const { t } = useLanguage()
+    const money = useMoney()
     const { data, loading, error } = useFunderData()
     const { activeProgramId } = useActiveProgramId()
     const { activeImplementor } = useActiveImplementor()
@@ -313,7 +315,7 @@ export const FunderAnalyticsPage = () => {
                                                             <strong>{row.kpi.name}</strong>
                                                             <span className={`funder-pill is-${row.status === 'met' ? 'good' : row.status === 'behind' ? 'bad' : row.status === 'on_track' ? 'accent' : 'neutral'}`}>{t(STATUS_LABEL[row.status])}</span>
                                                         </div>
-                                                        <div className="funder-kpi-figure"><b>{formatKpi(row.actual, row.kpi.unit)}</b><span>{row.target === null ? t('No target') : `${t('Target')} ${formatKpi(row.target, row.kpi.unit)}`} · {row.periodLabel}</span></div>
+                                                        <div className="funder-kpi-figure"><b>{formatKpi(row.actual, row.kpi.unit, money)}</b><span>{row.target === null ? t('No target') : `${t('Target')} ${formatKpi(row.target, row.kpi.unit, money)}`} · {row.periodLabel}</span></div>
                                                         <span className={`funder-track is-${row.status}`}><b style={{ width: `${share}%` }} /></span>
                                                     </li>
                                                 )

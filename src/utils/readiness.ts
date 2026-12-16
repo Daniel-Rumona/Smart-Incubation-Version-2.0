@@ -1,4 +1,5 @@
 import { requirementKeyFor } from '@/config/complianceDocuments'
+import { getActiveCountry, type CountryCode } from '@/config/region'
 import type { LivePlanItem } from '@/utils/liveDiagnosticPlan'
 
 /**
@@ -61,6 +62,8 @@ export type ReadinessInput = {
   /** The Yes / No / unanswered answers for website and social channels. */
   digitalPresence?: Record<string, boolean | null | undefined>
   now?: Date
+  /** The incubator's country: South African businesses are checked for CIPC and B-BBEE, Zimbabwean ones are not. Defaults to the signed-in company's. */
+  country?: CountryCode
 }
 
 export const READY_SCORE = 75
@@ -172,11 +175,15 @@ const inArea = (items: LivePlanItem[], area: string) => items.filter(item => are
 const pitchItems = (items: LivePlanItem[]) => items.filter(item => /pitch|investor|funding|investment/i.test(item.title))
 
 export const assessReadiness = (input: ReadinessInput): SmeReadiness => {
+  const southAfrican = (input.country ?? getActiveCountry()) === 'ZA'
   const tax = documentGate(input, { key: 'tax-compliance', label: 'Tax compliance', action: 'Renew tax compliance', critical: true, match: ['tax-compliance', 'tax-clearance'] })
 
   const funding = scoreTrack([
     tax,
-    documentGate(input, { key: 'cipc', label: 'Company registration (CIPC)', action: 'Register or update with CIPC', critical: true, match: ['cipc-registration', 'cipc'] }),
+    documentGate(input, southAfrican
+      ? { key: 'cipc', label: 'Company registration (CIPC)', action: 'Register or update with CIPC', critical: true, match: ['cipc-registration', 'cipc'] }
+      // Zimbabwe: the Registrar of Companies certificate, filed under the same catalogue document.
+      : { key: 'cipc', label: 'Company registration', action: 'Register or update with the Registrar of Companies', critical: true, match: ['cipc-registration', 'cipc'] }),
     documentGate(input, { key: 'bank', label: 'Bank confirmation', action: 'Provide bank confirmation', critical: true, match: ['bank-confirmation'] }),
     planGate(inArea(input.planItems, 'Financial Management'), { key: 'financial-management', label: 'Financial management', action: 'Complete financial management support', empty: 'No financial support planned' }),
     planGate(inArea(input.planItems, 'Governance & Leadership'), { key: 'governance', label: 'Governance', action: 'Complete governance support', empty: 'No governance support planned' }),
@@ -186,7 +193,8 @@ export const assessReadiness = (input: ReadinessInput): SmeReadiness => {
   ])
 
   const market = scoreTrack([
-    documentGate(input, { key: 'bbbee', label: 'B-BBEE certificate', action: 'Renew B-BBEE certificate', critical: true, match: ['b-bbee-certificate', 'bbbee-certificate', 'bbbee', 'b-bbee'] }),
+    // B-BBEE is South African law; elsewhere it isn't checked.
+    ...(southAfrican ? [documentGate(input, { key: 'bbbee', label: 'B-BBEE certificate', action: 'Renew B-BBEE certificate', critical: true, match: ['b-bbee-certificate', 'bbbee-certificate', 'bbbee', 'b-bbee'] })] : []),
     tax,
     planGate(inArea(input.planItems, 'Access to Markets'), { key: 'access-to-markets', label: 'Market access support', action: 'Complete market access support', empty: 'No market access support planned' }),
     planGate(inArea(input.planItems, 'Marketing & Sales'), { key: 'marketing-sales', label: 'Marketing and sales', action: 'Complete marketing and sales support', empty: 'No marketing support planned' }),

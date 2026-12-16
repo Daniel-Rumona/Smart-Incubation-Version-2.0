@@ -8,6 +8,7 @@ import { FilterBar } from '@/components/shared/FilterBar'
 import ResponsiveModal from '@/components/shared/ResponsiveModal'
 import { ConnectionThread, PlanSummary, connectionStatusColor, connectionStatusText, formatMoney } from '@/components/marketplace/ConnectionThread'
 import { useFullIdentity } from '@/hooks/useFullIdentity'
+import { useMoney } from '@/hooks/useMoney'
 import { useLanguage } from '@/providers/LanguageProvider'
 import { getConsultantProfile } from '@/services/consultantMarketplaceService'
 import { declineConnectionRequest, lastMessage, listConnectionRequestsForConsultant, sendConnectionMessage, sendConnectionPlan, subscribeToConnectionRequestsForConsultant, waitsOnConsultant } from '@/services/connectionRequestService'
@@ -32,6 +33,8 @@ const OPEN = ['pending', 'contacted', 'proposed']
  */
 export const ConsultantRequestsPage = () => {
     const { t } = useLanguage()
+    // Plans are priced in the consultant's profile currency, else the incubator's.
+    const fallbackCurrency = useMoney().currency
     const { message, modal } = App.useApp()
     const { user } = useFullIdentity()
     const navigate = useNavigate()
@@ -127,7 +130,7 @@ export const ConsultantRequestsPage = () => {
             dueDate: item.dueDate.format('YYYY-MM-DD'),
             price: Number(item.price) || 0,
         }))
-        await run(() => sendConnectionPlan(selected, user, { items, currency: profile?.currency || selected.currency || 'ZAR', message: values.message }), t('Plan sent to {sme}.', undefined, { sme: selected.smeName }))
+        await run(() => sendConnectionPlan(selected, user, { items, currency: profile?.currency || selected.currency || fallbackCurrency, message: values.message }), t('Plan sent to {sme}.', undefined, { sme: selected.smeName }))
         setPlanOpen(false)
     }
 
@@ -144,7 +147,7 @@ export const ConsultantRequestsPage = () => {
 
     const items = Form.useWatch('items', form) || []
     const total = items.reduce((sum, item) => sum + (Number(item?.price) || 0), 0)
-    const currency = profile?.currency || selected?.currency || 'ZAR'
+    const currency = profile?.currency || selected?.currency || fallbackCurrency
     const facts = (request: ConnectionRequest) => [
         request.areaOfSupport,
         request.deliveryMode && request.deliveryMode !== 'no_preference' ? t(request.deliveryMode === 'in_person' ? 'In person' : request.deliveryMode === 'hybrid' ? 'Hybrid' : 'Online') : '',

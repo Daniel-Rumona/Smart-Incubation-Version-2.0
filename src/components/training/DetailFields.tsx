@@ -1,5 +1,6 @@
 import { Col, DatePicker, Form, Input, InputNumber, Row, Select } from 'antd'
 import dayjs, { type Dayjs } from 'dayjs'
+import { useMoney } from '@/hooks/useMoney'
 import { useLanguage } from '@/providers/LanguageProvider'
 import type { DetailField } from '@/config/trainingDetails'
 
@@ -19,6 +20,7 @@ const DateValue = ({ value, onChange }: { value?: string, onChange?: (value: str
  */
 export const DetailFields = ({ fields, name = 'details', required = false }: { fields: DetailField[], name?: string, required?: boolean }) => {
     const { t } = useLanguage()
+    const money = useMoney()
     const rules = required ? [{ required: true, message: t('Fill this in.') }] : []
     return (
         <Row gutter={12}>
@@ -36,7 +38,7 @@ export const DetailFields = ({ fields, name = 'details', required = false }: { f
                         ) : field.kind === 'percent' ? (
                             <InputNumber min={0} max={100} suffix="%" style={{ width: '100%' }} />
                         ) : field.kind === 'money' ? (
-                            <InputNumber min={0} step={1000} prefix="R" style={{ width: '100%' }} />
+                            <InputNumber min={0} step={1000} prefix={money.prefix} style={{ width: '100%' }} />
                         ) : (
                             <Input maxLength={200} />
                         )}

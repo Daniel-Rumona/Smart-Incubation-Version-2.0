@@ -1,6 +1,7 @@
 import { Card, Col, Descriptions, Empty, Row, Statistic, Tag, Typography } from 'antd'
 import type { ApplicantProfileFormValues } from '@/pages/applicant/ApplicantProfilePage'
 import { useLanguage } from '@/providers/LanguageProvider'
+import { useCountry } from '@/hooks/useMoney'
 
 const { Text } = Typography
 
@@ -28,6 +29,7 @@ function displayLabel(value: unknown) {
 
 export default function ApplicantProfileReviewStep({ values }: ApplicantProfileReviewStepProps) {
   const { t } = useLanguage()
+  const { isZimbabwe } = useCountry()
   if (!values || Object.keys(values).length === 0) {
     return <Empty description={t('No applicant details captured yet')} />
   }
@@ -72,7 +74,7 @@ export default function ApplicantProfileReviewStep({ values }: ApplicantProfileR
           <Descriptions.Item label={t('Registration number')}>{display(values.registrationNumber)}</Descriptions.Item>
           <Descriptions.Item label={t('Date registered')}>{display(values.dateOfRegistration)}</Descriptions.Item>
           <Descriptions.Item label={t('Years trading')}>{display(values.yearsOfTrading)}</Descriptions.Item>
-          <Descriptions.Item label={t('B-BBEE level')}>{display(values.beeLevel)}</Descriptions.Item>
+          {!isZimbabwe && <Descriptions.Item label={t('B-BBEE level')}>{display(values.beeLevel)}</Descriptions.Item>}
           <Descriptions.Item label={t('Youth-owned %')}>{display(values.youthOwnedPercent)}</Descriptions.Item>
           <Descriptions.Item label={t('Female-owned %')}>{display(values.femaleOwnedPercent)}</Descriptions.Item>
           <Descriptions.Item label={t('Black-owned %')}>{display(values.blackOwnedPercent)}</Descriptions.Item>

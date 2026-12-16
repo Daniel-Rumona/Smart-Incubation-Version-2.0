@@ -52,10 +52,10 @@ import {
     bucketRange as performanceBucketRange,
     computeMetricPerformance,
     employeesInRange,
-    formatCurrencyZAR,
     formatMetricNumber,
     revenueInRange,
 } from '@/services/smePerformanceMetrics'
+import { useMoney } from '@/hooks/useMoney'
 import '@/styles/dashboard.css'
 import '@/styles/operations-reports.css'
 import { useLanguage, tr } from '@/providers/LanguageProvider'
@@ -371,6 +371,7 @@ const buildTimeBuckets = (dates: Array<Date | null>, range: [Dayjs, Dayjs] | nul
 
 export default function ProjectAdminReportsPage() {
     const { t } = useLanguage()
+    const money = useMoney()
     const navigate = useNavigate()
     const { message } = App.useApp()
     const { user, loading: identityLoading } = useFullIdentity()
@@ -460,17 +461,17 @@ export default function ProjectAdminReportsPage() {
             subtitle: { text: `${dateRange[0].format('DD MMM YYYY')} to ${dateRange[1].format('DD MMM YYYY')}` },
             xAxis: { categories },
             yAxis: [
-                { min: 0, title: { text: tr('Revenue') }, labels: { formatter() { return formatCurrencyZAR(Number(this.value)) } } },
+                { min: 0, title: { text: tr('Revenue') }, labels: { formatter() { return money(Number(this.value), { compact: 'auto' }) } } },
                 { min: 0, allowDecimals: false, title: { text: tr('Employees') }, opposite: true },
             ],
             tooltip: { shared: true },
             plotOptions: { column: { borderRadius: 4 }, spline: { marker: { enabled: true } } },
             series: [
-                { name: tr('Revenue'), type: 'column', yAxis: 0, data: performanceData.trend.map((bucket) => bucket.revenue), tooltip: { valuePrefix: 'R ' } },
+                { name: tr('Revenue'), type: 'column', yAxis: 0, data: performanceData.trend.map((bucket) => bucket.revenue), tooltip: { valuePrefix: money.spacedPrefix } },
                 { name: tr('Employees'), type: 'spline', yAxis: 1, data: performanceData.trend.map((bucket) => bucket.employees) },
             ],
         }
-    }, [dateRange, performanceData.trend])
+    }, [dateRange, money, performanceData.trend])
 
     const metrics = useMemo(() => {
         const openApplications = periodData.applications.filter((application) => isOpenApplicationStatus(application.status)).length
@@ -935,7 +936,7 @@ export default function ProjectAdminReportsPage() {
                 { label: 'Overdue interventions', value: metrics.overdueInterventions, tone: metrics.overdueInterventions ? 'risk' : 'good' },
                 { label: 'Compliance alerts', value: metrics.complianceAttention, note: `${metrics.complianceRate}% of documents compliant`, tone: metrics.complianceAttention ? 'watch' : 'good' },
                 { label: 'Programmes', value: programmeRows.length },
-                { label: 'SME revenue', value: formatCurrencyZAR(performanceData.revenue.current), note: change(performanceData.revenue.current, performanceData.revenue.previous), tone: performanceData.revenue.current >= performanceData.revenue.previous ? 'good' : 'watch' },
+                { label: 'SME revenue', value: money(performanceData.revenue.current, { compact: 'auto' }), note: change(performanceData.revenue.current, performanceData.revenue.previous), tone: performanceData.revenue.current >= performanceData.revenue.previous ? 'good' : 'watch' },
                 { label: 'Employees', value: performanceData.employees.current.toLocaleString(), note: change(performanceData.employees.current, performanceData.employees.previous), tone: performanceData.employees.current >= performanceData.employees.previous ? 'good' : 'watch' },
             ],
             tables: [
@@ -961,7 +962,7 @@ export default function ProjectAdminReportsPage() {
                     key: 'performance',
                     title: 'SME revenue and employment over time',
                     columns: [{ key: 'period', label: 'Period' }, { key: 'revenue', label: 'Revenue' }, { key: 'employees', label: 'Employees' }],
-                    rows: performanceData.trend.map((bucket) => ({ period: bucket.label, revenue: formatCurrencyZAR(bucket.revenue), employees: bucket.employees })),
+                    rows: performanceData.trend.map((bucket) => ({ period: bucket.label, revenue: money(bucket.revenue, { compact: 'auto' }), employees: bucket.employees })),
                 },
             ],
         }
@@ -1166,7 +1167,7 @@ export default function ProjectAdminReportsPage() {
             slides.push({
                 kind: 'focus',
                 title: 'SME performance',
-                lead: `Revenue across ${plural(performanceData.smeCount, 'SME')} came to ${formatCurrencyZAR(revenue.current)}, ${revenue.delta.label} on the previous period. Employees: ${performanceData.employees.current}, ${performanceData.employees.delta.label}.`,
+                lead: `Revenue across ${plural(performanceData.smeCount, 'SME')} came to ${money(revenue.current, { compact: 'auto' })}, ${revenue.delta.label} on the previous period. Employees: ${performanceData.employees.current}, ${performanceData.employees.delta.label}.`,
                 icon: <FundOutlined />,
                 accent: '#34d399',
                 breakdownTitle: 'SMEs by revenue direction',
@@ -1216,7 +1217,7 @@ export default function ProjectAdminReportsPage() {
             },
         )
         return slides
-    }, [companyName, dateRange, metrics, performanceData, periodData, playerInsights, playerMode, previousRates, programmeRows])
+    }, [companyName, dateRange, metrics, money, performanceData, periodData, playerInsights, playerMode, previousRates, programmeRows])
 
     return (
         <DashboardPage className="operations-reports-page project-admin-reports-page">
@@ -1461,7 +1462,7 @@ export default function ProjectAdminReportsPage() {
                             loading={identityLoading || loading}
                             title={t('Revenue')}
                             icon={<DollarCircleOutlined />}
-                            formattedValue={formatCurrencyZAR(performanceData.revenue.current)}
+                            formattedValue={money(performanceData.revenue.current, { compact: 'auto' })}
                             deltaLabel={performanceData.revenue.delta.label}
                             deltaPositive={performanceData.revenue.delta.positive}
                             headline={performanceData.revenue.headline}

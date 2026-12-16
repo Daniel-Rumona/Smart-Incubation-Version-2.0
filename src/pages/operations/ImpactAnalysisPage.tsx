@@ -13,7 +13,8 @@ import { useActiveProgramId } from '@/hooks/useActiveProgramId'
 import { useFullIdentity } from '@/hooks/useFullIdentity'
 import { useLanguage } from '@/providers/LanguageProvider'
 import { BEFORE_AFTER_WINDOW_MONTHS, loadImpactAnalytics, type ImpactAnalytics, type SmeImpact } from '@/services/impactAnalyticsService'
-import { formatCurrencyZAR, formatMetricNumber } from '@/services/smePerformanceMetrics'
+import { formatMetricNumber } from '@/services/smePerformanceMetrics'
+import { useMoney } from '@/hooks/useMoney'
 import '@/styles/impact-analysis.css'
 import MatchedImpactPanel from '@/components/interventions/MatchedImpactPanel'
 
@@ -47,9 +48,10 @@ const bandOf = (change: number, metric: Metric) => BANDS[metric].find((band) => 
 type SortKey = 'name' | 'gains' | 'drops' | 'jobs'
 
 const signed = (value: number) => `${value > 0 ? '+' : value < 0 ? '−' : ''}${Math.abs(value)}`
-const compactRand = (value: number) => (Math.abs(value) >= 1_000_000
-    ? `R${(value / 1_000_000).toFixed(1)}m`
-    : Math.abs(value) >= 1_000 ? `R${Math.round(value / 1_000)}k` : `R${Math.round(value)}`)
+/** Axis labels: R1.2m, US$850k, ZiG 400 (`prefix` from useMoney). */
+const compactMoney = (value: number, prefix: string) => (Math.abs(value) >= 1_000_000
+    ? `${prefix}${(value / 1_000_000).toFixed(1)}m`
+    : Math.abs(value) >= 1_000 ? `${prefix}${Math.round(value / 1_000)}k` : `${prefix}${Math.round(value)}`)
 
 /** A green, red or neutral tag for a change; `suffix` is "%" for revenue and empty for people. */
 const ChangeTag = ({ value, suffix = '%' }: { value: number | null, suffix?: string }) => {
@@ -59,6 +61,7 @@ const ChangeTag = ({ value, suffix = '%' }: { value: number | null, suffix?: str
 
 export default function ImpactAnalysisPage() {
     const { t } = useLanguage()
+    const money = useMoney()
     const { message } = App.useApp()
     const { user, loading: identityLoading } = useFullIdentity()
     const { activeProgramId, isAllPrograms } = useActiveProgramId()
@@ -139,12 +142,12 @@ export default function ImpactAnalysisPage() {
                 chart: { type: 'column', height: 280 },
                 title: { text: undefined },
                 xAxis: { categories },
-                yAxis: { min: 0, title: { text: undefined }, labels: { formatter() { return compactRand(Number(this.value)) } } },
+                yAxis: { min: 0, title: { text: undefined }, labels: { formatter() { return compactMoney(Number(this.value), money.prefix) } } },
                 legend: { enabled: false },
                 tooltip: {
                     formatter() {
                         const point = data.trend[this.index]
-                        return `<b>${categories[this.index]}</b><br/>${formatCurrencyZAR(point.revenue)}<br/>`
+                        return `<b>${categories[this.index]}</b><br/>${money(point.revenue, { compact: 'auto' })}<br/>`
                             + t('{count} SMEs reported', undefined, { count: point.revenueSmes })
                     },
                 },
@@ -178,7 +181,7 @@ export default function ImpactAnalysisPage() {
             plotOptions: { column: { stacking: 'normal', borderRadius: 3, maxPointWidth: 28 } },
             series,
         }
-    }, [activeTrend, data, has.jobsTrend, has.revenueTrend, t])
+    }, [activeTrend, data, has.jobsTrend, has.revenueTrend, money, t])
 
     const bandCounts = useMemo(() => {
         const counts: Record<string, number> = {}
@@ -292,7 +295,7 @@ export default function ImpactAnalysisPage() {
         ? <Typography.Text type="secondary">{t('Not recorded')}</Typography.Text>
         : (
             <span className="impact-change">
-                <span>{sme.revenueStart !== null ? `${formatCurrencyZAR(sme.revenueStart)} → ` : ''}{formatCurrencyZAR(sme.revenueLatest)}</span>
+                <span>{sme.revenueStart !== null ? `${money(sme.revenueStart, { compact: 'auto' })} → ` : ''}{money(sme.revenueLatest, { compact: 'auto' })}</span>
                 <ChangeTag value={sme.revenueChange} />
             </span>
         )

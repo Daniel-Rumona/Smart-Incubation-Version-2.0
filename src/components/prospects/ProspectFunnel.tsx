@@ -4,7 +4,7 @@ import { PROSPECT_SOURCES, type ProspectModule } from '@/config/prospects'
 import { useLanguage } from '@/providers/LanguageProvider'
 import { getProspectFunnel } from '@/services/prospectsService'
 import type { ProspectFunnel as FunnelResult } from '@/types/prospects'
-import { rand } from '@/utils/trainingFormat'
+import { useMoney } from '@/hooks/useMoney'
 
 /**
  * Reach beyond the enrolled cohort, per source: reached, engaged, invited (or sent a proposal), and converted.
@@ -14,6 +14,7 @@ import { rand } from '@/utils/trainingFormat'
  */
 export function ProspectFunnel({ module, companyCode, refreshKey, result: given }: { module: ProspectModule, companyCode?: string, refreshKey?: unknown, result?: FunnelResult }) {
     const { t } = useLanguage()
+    const money = useMoney()
     const [loaded, setLoaded] = useState<FunnelResult>()
     const [failed, setFailed] = useState(false)
 
@@ -76,7 +77,7 @@ export function ProspectFunnel({ module, companyCode, refreshKey, result: given 
                             { title: t('Contacted'), dataIndex: 'engaged', align: 'center' },
                             { title: converted, dataIndex: 'converted', align: 'center' },
                             { title: t('Conversion'), key: 'pct', align: 'center', render: (_, row) => `${row.conversionPct}%` },
-                            ...(module === 'training' ? [{ title: t('Income from these clients'), key: 'revenue', align: 'right' as const, render: (_: unknown, row: FunnelResult['byEvent'][number]) => (row.revenue ? rand(row.revenue) : '—') }] : []),
+                            ...(module === 'training' ? [{ title: t('Income from these clients'), key: 'revenue', align: 'right' as const, render: (_: unknown, row: FunnelResult['byEvent'][number]) => (row.revenue ? money(row.revenue) : '—') }] : []),
                         ]}
                     />
                     {module === 'training' && (

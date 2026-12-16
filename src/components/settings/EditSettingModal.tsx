@@ -2,9 +2,10 @@ import { useMemo, useState } from 'react'
 import { Alert, App, Button, Checkbox, Input, Modal, Select, Typography } from 'antd'
 import { SaveOutlined } from '@ant-design/icons'
 import { ModalActions } from '@/components/shared/ModalActions'
-import { ASSIGNMENT_OPTIONS, DELIVERY_ROLE_LABELS, DIVISION_OPTIONS, SETUP_SETTINGS } from '@/components/settings/setupSettings'
+import { ASSIGNMENT_OPTIONS, COUNTRY_OPTIONS, CURRENCY_OPTIONS, DELIVERY_ROLE_LABELS, DIVISION_OPTIONS, SETUP_SETTINGS } from '@/components/settings/setupSettings'
+import { COUNTRIES, isCountryCode, resolveCountry, resolveCurrency, type CurrencyCode } from '@/config/region'
 import { useLanguage } from '@/providers/LanguageProvider'
-import { updateCompanySetting, type DirectSettingKey } from '@/services/companySettingsEditService'
+import { updateCompanySettings, type DirectSettingKey } from '@/services/companySettingsEditService'
 import { DEFAULT_INTERVENTION_DELIVERY_ROLES, type InterventionDeliveryRole, type SystemSettingsRecord } from '@/types/companySettings'
 import type { FullIdentity } from '@/types/identity'
 
@@ -22,6 +23,9 @@ const currentValue = (field: DirectSettingKey | undefined, settings: SystemSetti
   if (!field || !settings) return undefined
   if (field === 'interventionDeliveryRoles') return settings.interventionDeliveryRoles?.length ? settings.interventionDeliveryRoles : DEFAULT_INTERVENTION_DELIVERY_ROLES
   if (field === 'hasDepartments' || field === 'hasBranches') return Boolean(settings[field])
+  // Unset means South Africa and that country's currency, as the rest of the app reads it.
+  if (field === 'country') return resolveCountry(settings)
+  if (field === 'currency') return resolveCurrency(settings)
   return settings[field] || (field === 'consultantLabel' ? 'Facilitators' : undefined)
 }
 
@@ -38,8 +42,16 @@ export const EditSettingModal = ({ field, user, settings, onClose, onSaved }: Pr
   const [value, setValue] = useState<string | boolean | string[] | undefined>(() => (
     field === 'hasDepartments' || field === 'hasBranches' ? true : currentValue(field, settings)
   ))
+  // A country change carries a currency with it: the new country's usual one, which the director can still change.
+  const [currency, setCurrency] = useState<CurrencyCode>(() => resolveCurrency(settings))
   const [saving, setSaving] = useState(false)
   const roles = Array.isArray(value) ? value : []
+  const currencyChanged = field === 'country' && currency !== resolveCurrency(settings)
+
+  const chooseCountry = (next: string) => {
+    setValue(next)
+    if (isCountryCode(next)) setCurrency(next === resolveCountry(settings) ? resolveCurrency(settings) : COUNTRIES[next].defaultCurrency)
+  }
 
   // What the change does, and whether it's worth a warning rather than a note.
   const impact = useMemo((): { tone: 'info' | 'warning', text: string } | null => {
@@ -63,11 +75,21 @@ export const EditSettingModal = ({ field, user, settings, onClose, onSaved }: Pr
     }
     // Who picks up what comes from each facilitator's programmes and areas (Manage team), not from this setting.
     if (field === 'smeDivisionModel') return { tone: 'info', text: t('Recorded for reference only. Who picks up which SMEs’ work is decided by each facilitator’s programmes and areas of support on Manage team.') }
+    if (field === 'country') {
+      if (value === current && !currencyChanged) return null
+      return { tone: 'info', text: value === 'ZW'
+        ? t('Company details follow Zimbabwe: any registration number is accepted, B-BBEE questions are hidden, and phone examples start with +263.')
+        : t('Company details follow South Africa: CIPC registration numbers, B-BBEE levels and +27 phone examples.') }
+    }
+    if (field === 'currency') {
+      if (value === current) return null
+      return { tone: 'info', text: t('Amounts across the app are shown in the new currency. Figures already captured are not converted.') }
+    }
     if (field === 'hasDepartments') return { tone: 'warning', text: t('Adds the Structure page, where departments are added, and department options when setting up interventions. Turning departments off later needs a request to the platform admin.') }
     return { tone: 'warning', text: t('Adds the Structure page, where offices are added. Turning branches off later needs a request to the platform admin.') }
-  }, [current, field, t, value])
+  }, [current, currencyChanged, field, t, value])
 
-  const unchanged = JSON.stringify(value) === JSON.stringify(current)
+  const unchanged = JSON.stringify(value) === JSON.stringify(current) && !currencyChanged
   const invalid = value === undefined
     || (field === 'consultantLabel' && !String(value).trim())
     || (field === 'interventionDeliveryRoles' && !roles.length)
@@ -76,7 +98,8 @@ export const EditSettingModal = ({ field, user, settings, onClose, onSaved }: Pr
     if (!field || !settings || invalid) return
     setSaving(true)
     try {
-      await updateCompanySetting(user, settings, field, field === 'consultantLabel' ? String(value).trim() : value as string | boolean | string[])
+      const next = field === 'consultantLabel' ? String(value).trim() : value as string | boolean | string[]
+      await updateCompanySettings(user, settings, field === 'country' ? { country: next, currency } : { [field]: next })
       message.success(t('Setting saved. The platform admin has been told about the change.'))
       onSaved()
       onClose()
@@ -88,7 +111,7 @@ export const EditSettingModal = ({ field, user, settings, onClose, onSaved }: Pr
     }
   }
 
-  const title = field === 'hasDepartments' ? t('Turn on departments') : field === 'hasBranches' ? t('Turn on branches or offices') : field ? t(SETUP_SETTINGS[field]) : ''
+  const title = field === 'hasDepartments' ? t('Turn on departments') : field === 'hasBranches' ? t('Turn on branches or offices') : field === 'country' ? t('Country and currency') : field ? t(SETUP_SETTINGS[field]) : ''
 
   return (
     <Modal
@@ -123,6 +146,19 @@ export const EditSettingModal = ({ field, user, settings, onClose, onSaved }: Pr
         {field === 'smeDivisionModel' && (
           <Select className="settings-edit-select" value={value as string | undefined} placeholder={t('Choose an option')} onChange={setValue}
             options={Object.entries(DIVISION_OPTIONS).map(([key, label]) => ({ value: key, label: t(label) }))} />
+        )}
+        {field === 'country' && (
+          <>
+            <Select className="settings-edit-select" value={value as string | undefined} placeholder={t('Choose an option')} onChange={chooseCountry}
+              options={Object.entries(COUNTRY_OPTIONS).map(([key, label]) => ({ value: key, label: t(label) }))} />
+            <Typography.Text type="secondary">{t('Currency')}</Typography.Text>
+            <Select className="settings-edit-select" value={currency} onChange={setCurrency}
+              options={Object.entries(CURRENCY_OPTIONS).map(([key, label]) => ({ value: key, label: t(label) }))} />
+          </>
+        )}
+        {field === 'currency' && (
+          <Select className="settings-edit-select" value={value as string | undefined} placeholder={t('Choose an option')} onChange={setValue}
+            options={Object.entries(CURRENCY_OPTIONS).map(([key, label]) => ({ value: key, label: t(label) }))} />
         )}
         {(field === 'hasDepartments' || field === 'hasBranches') && (
           <Typography.Text>{field === 'hasDepartments' ? t('Your company will use departments.') : t('Your company will use branches or offices.')}</Typography.Text>

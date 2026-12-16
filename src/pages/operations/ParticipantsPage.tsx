@@ -91,6 +91,7 @@ import DashboardPage from '@/components/shared/DashboardPage'
 import { FilterBar } from '@/components/shared/FilterBar'
 import { ResponsiveDataView } from '@/components/shared/ResponsiveDataView'
 import '@/styles/operations-participants.css'
+import { useCountry, useMoney } from '@/hooks/useMoney'
 import { useLanguage } from '@/providers/LanguageProvider'
 import { singleActionFooter } from '@/components/shared/modalFooter'
 
@@ -484,6 +485,9 @@ const asArray = (value: any): any[] => {
 
 export const ParticipantsPage: React.FC = () => {
     const { t } = useLanguage()
+    const money = useMoney()
+    // +27 in South Africa, +263 in Zimbabwe.
+    const { dialCode } = useCountry()
     const navigate = useNavigate()
     const { user } = useFullIdentity()
     // Reception looks SMEs up, registers walk-ins and updates contact numbers; programme and profile changes stay with operations.
@@ -1954,7 +1958,7 @@ export const ParticipantsPage: React.FC = () => {
         {
             key: 'revenue',
             label: t('Revenue'),
-            prefix: 'R',
+            prefix: money.prefix,
             value: latestRevenue ? Number(latestRevenue.value) : numberOrNull(currentParticipant?.revenue),
             hint: latestRevenue ? latestRevenue.period : undefined
         },
@@ -2312,7 +2316,7 @@ export const ParticipantsPage: React.FC = () => {
                                     <div className="pd-trends">
                                         <TrendCard
                                             title={t('Revenue')}
-                                            prefix="R "
+                                            prefix={money.spacedPrefix}
                                             color="#6d5dfb"
                                             monthly={toTrend(revenueMonthlyRows)}
                                             annual={toTrend(revenueAnnualRows)}
@@ -2706,7 +2710,7 @@ export const ParticipantsPage: React.FC = () => {
             >
                 <Typography.Paragraph type="secondary">{t('Only phone numbers can be changed here. Ask operations to change other details.')}</Typography.Paragraph>
                 <Form form={contactForm} layout="vertical" requiredMark={false}>
-                    <Form.Item name="phone" label={t('Primary phone')}><Input prefix={<PhoneOutlined />} placeholder={t('Include country code, e.g. +27')} /></Form.Item>
+                    <Form.Item name="phone" label={t('Primary phone')}><Input prefix={<PhoneOutlined />} placeholder={t('Include country code, e.g. {code}', undefined, { code: dialCode })} /></Form.Item>
                     <Form.Item name="alternativePhone" label={t('Alternative phone')}><Input prefix={<PhoneOutlined />} /></Form.Item>
                 </Form>
             </Modal>

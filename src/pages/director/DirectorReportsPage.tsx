@@ -30,6 +30,7 @@ import { CHART_COLORS } from '@/config/chartPalette'
 import { getFirebaseDb } from '@/config/firebase'
 import { useActiveProgramId } from '@/hooks/useActiveProgramId'
 import { useFullIdentity } from '@/hooks/useFullIdentity'
+import { useMoney } from '@/hooks/useMoney'
 import { useLanguage, tr, tEnglish } from '@/providers/LanguageProvider'
 import { listDirectorPortfolio } from '@/services/directorPortfolioService'
 import type { ReportExportData } from '@/services/reportExport'
@@ -58,9 +59,6 @@ const { Text } = Typography
 type AnyDoc = Record<string, unknown> & { id: string }
 
 const ATTENTION_STATUSES = ['missing', 'pending', 'rejected', 'invalid', 'expired', 'queried']
-
-const formatCurrency = (value: number) =>
-  new Intl.NumberFormat('en-ZA', { style: 'currency', currency: 'ZAR', maximumFractionDigits: 0, notation: Math.abs(value) >= 1000000 ? 'compact' : 'standard' }).format(value || 0)
 
 const percent = (numerator: number, denominator: number) => (denominator > 0 ? Math.round((numerator / denominator) * 100) : 0)
 const clamp = (value: number) => Math.max(0, Math.min(100, Math.round(value)))
@@ -150,6 +148,7 @@ export const DirectorReportsPage = () => {
   const { message } = App.useApp()
   const { token } = theme.useToken()
   const { t } = useLanguage()
+  const money = useMoney()
   const { user } = useFullIdentity()
   const { activeProgramId, isAllPrograms } = useActiveProgramId()
   const [[start, end], setRange] = useState<[Dayjs, Dayjs]>([dayjs().startOf('year'), dayjs()])
@@ -280,7 +279,7 @@ export const DirectorReportsPage = () => {
       tooltip: {
         formatter() {
           const point = (this as unknown as { point: { name: string; y: number; percentage: number; custom: { revenue: number } } }).point
-          return `<b>${point.name} risk</b><br/>${point.y} SMEs (${Math.round(point.percentage)}%)<br/>Revenue: <b>${formatCurrency(point.custom.revenue)}</b>`
+          return `<b>${point.name} risk</b><br/>${point.y} SMEs (${Math.round(point.percentage)}%)<br/>Revenue: <b>${money.compact(point.custom.revenue)}</b>`
         },
       },
       plotOptions: {
@@ -294,7 +293,7 @@ export const DirectorReportsPage = () => {
       },
       series: [{ type: 'variablepie', name: tr('Risk'), data }],
     } as unknown as Highcharts.Options
-  }, [portfolio])
+  }, [money, portfolio])
 
   // ---------- Interventions: assigned vs completed over time ----------
   const interventionOptions = useMemo<Highcharts.Options>(() => {
@@ -439,11 +438,11 @@ export const DirectorReportsPage = () => {
           : { icon: <BarChartOutlined />, label: t('Compliance'), value: 'N/A', note: 'No compliance documents uploaded yet' },
       ],
       right: [
-        { icon: <DollarOutlined />, label: t('Revenue'), value: formatCurrency(group.revenue), delta: { text: `${Math.abs(revenueDiff)}%`, positive: revenueDiff >= 0 }, note: `Compared to ${formatCurrency(portfolioStats.avgGroupRevenue)} average` },
+        { icon: <DollarOutlined />, label: t('Revenue'), value: money.compact(group.revenue), delta: { text: `${Math.abs(revenueDiff)}%`, positive: revenueDiff >= 0 }, note: `Compared to ${money.compact(portfolioStats.avgGroupRevenue)} average` },
         { icon: <TeamOutlined />, label: t('Employees'), value: group.employees.toLocaleString(), note: `${group.smes ? (group.employees / group.smes).toFixed(1) : 0} per SME` },
       ],
       leftBottom: [
-        { icon: <DollarOutlined />, label: t('Revenue per SME'), value: formatCurrency(group.smes ? group.revenue / group.smes : 0) },
+        { icon: <DollarOutlined />, label: t('Revenue per SME'), value: money.compact(group.smes ? group.revenue / group.smes : 0) },
         { icon: <TeamOutlined />, label: t('Total employees'), value: group.employees.toLocaleString() },
       ],
       rightBottom: [
@@ -472,7 +471,7 @@ export const DirectorReportsPage = () => {
         { icon: <CheckCircleOutlined />, label: t('Avg progress'), value: `${avgProgress}%`, note: `Compared to ${portfolioStats.avgProgress}% portfolio average` },
       ],
       right: [
-        { icon: <DollarOutlined />, label: t('Revenue'), value: formatCurrency(revenue), note: `${percent(revenue, overviewSummary.revenue)}% of portfolio revenue` },
+        { icon: <DollarOutlined />, label: t('Revenue'), value: money.compact(revenue), note: `${percent(revenue, overviewSummary.revenue)}% of portfolio revenue` },
         { icon: <TeamOutlined />, label: t('Employees'), value: employees.toLocaleString(), note: `${percent(employees, overviewSummary.employees)}% of portfolio employees` },
       ],
       leftBottom: [
@@ -493,7 +492,7 @@ export const DirectorReportsPage = () => {
       preparedBy: user?.name || user?.displayName || user?.email || 'Director',
       kpis: [
         { label: 'SMEs in portfolio', value: overviewSummary.smes },
-        { label: 'Portfolio revenue', value: formatCurrency(overviewSummary.revenue), note: `${formatCurrency(portfolioStats.avgGroupRevenue)} average per group` },
+        { label: 'Portfolio revenue', value: money.compact(overviewSummary.revenue), note: `${money.compact(portfolioStats.avgGroupRevenue)} average per group` },
         { label: 'Employees supported', value: overviewSummary.employees.toLocaleString() },
         { label: 'Average progress', value: `${portfolioStats.avgProgress}%`, tone: scoreTone(portfolioStats.avgProgress) },
         { label: 'Compliance', value: `${portfolioStats.compliance}%`, tone: scoreTone(portfolioStats.compliance) },
@@ -507,7 +506,7 @@ export const DirectorReportsPage = () => {
           key: 'groups',
           title: isAllPrograms ? 'Programme overview' : 'Sector overview',
           columns: [{ key: 'name', label: isAllPrograms ? 'Programme' : 'Sector' }, { key: 'smes', label: 'SMEs' }, { key: 'avgProgress', label: 'Avg progress %' }, { key: 'compliance', label: 'Compliance %' }, { key: 'revenue', label: 'Revenue' }, { key: 'employees', label: 'Employees' }, { key: 'growing', label: 'Growing' }, { key: 'declining', label: 'Declining' }],
-          rows: groups.map((group) => ({ name: group.name, smes: group.smes, avgProgress: group.avgProgress, compliance: group.compliance, revenue: formatCurrency(group.revenue), employees: group.employees, growing: group.growing, declining: group.declining })),
+          rows: groups.map((group) => ({ name: group.name, smes: group.smes, avgProgress: group.avgProgress, compliance: group.compliance, revenue: money.compact(group.revenue), employees: group.employees, growing: group.growing, declining: group.declining })),
         },
         {
           key: 'operations',
@@ -529,7 +528,7 @@ export const DirectorReportsPage = () => {
           key: 'watchlist',
           title: 'SMEs to watch (lowest growth)',
           columns: [{ key: 'name', label: 'SME' }, { key: 'sector', label: 'Sector' }, { key: 'programme', label: 'Programme' }, { key: 'progress', label: 'Progress %' }, { key: 'growth', label: 'Growth %' }, { key: 'revenue', label: 'Revenue' }],
-          rows: watchlist.map((sme) => ({ name: sme.name, sector: sme.sector || 'Unspecified', programme: sme.programName || 'Unassigned', progress: sme.progress, growth: sme.metrics.growthRate, revenue: formatCurrency(sme.metrics.revenue) })),
+          rows: watchlist.map((sme) => ({ name: sme.name, sector: sme.sector || 'Unspecified', programme: sme.programName || 'Unassigned', progress: sme.progress, growth: sme.metrics.growthRate, revenue: money.compact(sme.metrics.revenue) })),
         },
       ],
     }
@@ -602,7 +601,7 @@ export const DirectorReportsPage = () => {
                   <button key={group.name} type="button" className="director-click-row" style={{ flexDirection: 'column', alignItems: 'stretch', gap: 4 }} onClick={() => openGroupDetail(group)}>
                     <div style={{ display: 'flex', justifyContent: 'space-between', gap: 12 }}>
                       <Text strong ellipsis style={{ maxWidth: '60%' }}>{group.name} <Text type="secondary" style={{ fontWeight: 400 }}>({group.smes} {t('SME')}{group.smes === 1 ? '' : 's'})</Text></Text>
-                      <Text type="secondary" style={{ fontSize: 12 }}>{formatCurrency(group.revenue)} · {group.employees.toLocaleString()} {t('staff')}</Text>
+                      <Text type="secondary" style={{ fontSize: 12 }}>{money.compact(group.revenue)} · {group.employees.toLocaleString()} {t('staff')}</Text>
                     </div>
                     <Progress percent={group.avgProgress} strokeColor={NEON_PURPLE} size="small" format={(value) => `${value}% progress`} />
                     {group.docs > 0 && <Progress percent={group.compliance} strokeColor={CHART_COLORS.teal} size="small" format={(value) => `${value}% compliance`} />}

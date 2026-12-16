@@ -19,6 +19,7 @@ import { PageSkeleton } from '@/components/shared/PageSkeleton'
 import ResponsiveModal from '@/components/shared/ResponsiveModal'
 import { useRegisterAgentPageContext } from '@/context/AgentPageContext'
 import { useFullIdentity } from '@/hooks/useFullIdentity'
+import { useCountry } from '@/hooks/useMoney'
 import { useLanguage, tr, tEnglish } from '@/providers/LanguageProvider'
 import { getApplicantProfileBundle, isApplicantProfileComplete, saveApplicantProfile } from '@/services/applicantService'
 import { getNextProgramToApply, isDirectProgram } from '@/services/applicantJourneyService'
@@ -163,6 +164,7 @@ export const ApplicantProfilePage = ({ mode = 'applicant' }: ApplicantProfilePag
     const { message } = App.useApp()
     const { t } = useLanguage()
     const { user } = useFullIdentity()
+    const { isZimbabwe } = useCountry()
     const navigate = useNavigate()
     // Sent here from the SME dashboard because required details are missing (often an SME the programme team added).
     const [searchParams] = useSearchParams()
@@ -417,7 +419,7 @@ export const ApplicantProfilePage = ({ mode = 'applicant' }: ApplicantProfilePag
         const headerFacts = [
             liveValues.registrationStatus === 'registered' ? { key: 'registered', label: t('Registered'), positive: true } : null,
             liveValues.registrationStatus === 'not_registered' ? { key: 'not-registered', label: t('Not registered') } : null,
-            hasProfileValue(liveValues.beeLevel) ? { key: 'bee', label: liveValues.beeLevel === 'Not sure' ? t('B-BBEE level not sure') : `B-BBEE ${liveValues.beeLevel}` } : null,
+            !isZimbabwe && hasProfileValue(liveValues.beeLevel) ? { key: 'bee', label: liveValues.beeLevel === 'Not sure' ? t('B-BBEE level not sure') : `B-BBEE ${liveValues.beeLevel}` } : null,
             years > 0 ? { key: 'years', label: years === 1 ? t('Trading 1 year') : t('Trading {count} years', undefined, { count: years }) } : null,
             hasProfileValue(liveValues.blackOwnedPercent) ? { key: 'black', label: t('{percent}% Black-owned', undefined, { percent: Number(liveValues.blackOwnedPercent) }) } : null,
         ].filter(Boolean) as { key: string, label: string, positive?: boolean }[]

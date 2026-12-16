@@ -11,9 +11,9 @@ import type { SystemSettingsRecord } from '@/types/companySettings'
  * firestore.rules allows exactly these fields and values (and departments/branches may only be turned on).
  */
 
-export type DirectSettingKey = 'consultantLabel' | 'interventionDeliveryRoles' | 'assignmentModel' | 'smeDivisionModel' | 'hasDepartments' | 'hasBranches'
+export type DirectSettingKey = 'consultantLabel' | 'interventionDeliveryRoles' | 'assignmentModel' | 'smeDivisionModel' | 'hasDepartments' | 'hasBranches' | 'country' | 'currency'
 
-export const DIRECT_SETTING_KEYS: DirectSettingKey[] = ['consultantLabel', 'interventionDeliveryRoles', 'assignmentModel', 'smeDivisionModel', 'hasDepartments', 'hasBranches']
+export const DIRECT_SETTING_KEYS: DirectSettingKey[] = ['consultantLabel', 'interventionDeliveryRoles', 'assignmentModel', 'smeDivisionModel', 'hasDepartments', 'hasBranches', 'country', 'currency']
 
 type SettingValue = string | boolean | string[]
 
@@ -36,24 +36,40 @@ export const updateCompanySetting = async (
   settings: SystemSettingsRecord,
   field: DirectSettingKey,
   value: SettingValue,
+) => updateCompanySettings(user, settings, { [field]: value })
+
+/**
+ * Several settings in one save (a country change carries its currency with it): one update to the company and
+ * one change record per setting that actually changed.
+ */
+export const updateCompanySettings = async (
+  user: FullIdentity,
+  settings: SystemSettingsRecord,
+  values: Partial<Record<DirectSettingKey, SettingValue>>,
 ) => {
   const companyCode = String(user.companyCode || settings.companyCode || '').trim()
   if (!companyCode) throw new Error('missing-company')
-  if ((field === 'hasDepartments' || field === 'hasBranches') && value !== true) throw new Error('turn-off-needs-request')
+  const entries = Object.entries(values) as Array<[DirectSettingKey, SettingValue]>
+  if (entries.some(([field, value]) => (field === 'hasDepartments' || field === 'hasBranches') && value !== true)) throw new Error('turn-off-needs-request')
+  const previousValues = settings as Record<string, unknown>
+  const changed = entries.filter(([field, value]) => JSON.stringify(previousValues[field] ?? null) !== JSON.stringify(value))
+  if (!changed.length) return
   const db = getFirebaseDb()
-  const previous = (settings as Record<string, unknown>)[field]
   const batch = writeBatch(db)
-  batch.update(doc(db, 'companies', companyCode), { [field]: value, updatedAt: serverTimestamp(), updatedByUid: user.uid })
-  batch.set(doc(collection(db, 'companySettingsChanges')), {
-    companyCode,
-    companyName: settings.companyName || companyCode,
-    field,
-    from: previous === undefined ? null : previous,
-    to: value,
-    changedByUid: user.uid,
-    changedByName: user.displayName || user.email || '',
-    changedByEmail: user.email || '',
-    changedAt: serverTimestamp(),
+  batch.update(doc(db, 'companies', companyCode), { ...Object.fromEntries(changed), updatedAt: serverTimestamp(), updatedByUid: user.uid })
+  changed.forEach(([field, value]) => {
+    const previous = previousValues[field]
+    batch.set(doc(collection(db, 'companySettingsChanges')), {
+      companyCode,
+      companyName: settings.companyName || companyCode,
+      field,
+      from: previous === undefined ? null : previous,
+      to: value,
+      changedByUid: user.uid,
+      changedByName: user.displayName || user.email || '',
+      changedByEmail: user.email || '',
+      changedAt: serverTimestamp(),
+    })
   })
   await batch.commit()
 }
