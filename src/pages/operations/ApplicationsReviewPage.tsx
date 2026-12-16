@@ -17,6 +17,7 @@ import { initialsOf } from '@/utils/initials'
 import type { OperationsApplication } from '@/types/operations'
 import ResponsiveModal from '@/components/shared/ResponsiveModal'
 import { useActiveProgramId } from '@/hooks/useActiveProgramId'
+import { useCountry } from '@/hooks/useMoney'
 import { matchesActiveProgram } from '@/services/workspaceProgramsService'
 import '@/styles/operations-compliance.css'
 import '@/styles/applications-review.css'
@@ -24,11 +25,12 @@ import '@/styles/applications-review.css'
 const { RangePicker } = DatePicker
 dayjs.extend(isBetween)
 const STATUSES = ['Pending', 'Accepted', 'Rejected']
-// Every application shows the same four required documents; anything else uploaded follows them.
+// Every application shows the same required documents (B-BBEE only for South African incubators); anything else
+// uploaded follows them.
 const REQUIRED_DOCUMENT_KEYS = ['id-document', 'proof-of-address', 'tax-compliance', 'b-bbee-certificate']
-const requiredDocumentChecklist = (row: OperationsApplication) => {
+const requiredDocumentChecklist = (row: OperationsApplication, isZimbabwe: boolean) => {
     const uploaded = [...row.documents.map((document) => ({ name: document.type || '', url: document.url })), ...(row.growthPlanDocUrl ? [{ name: 'Growth plan', url: row.growthPlanDocUrl }] : [])]
-    const required = REQUIRED_DOCUMENT_KEYS.map((key) => {
+    const required = REQUIRED_DOCUMENT_KEYS.filter((key) => !isZimbabwe || key !== 'b-bbee-certificate').map((key) => {
         const entry = COMPLIANCE_DOCUMENT_CATALOGUE.find((item) => item.key === key)
         return { key, name: entry?.name || key, url: uploaded.find((document) => document.url && requirementKeyFor(document.name) === key)?.url }
     })
@@ -78,6 +80,7 @@ const complianceColor = (score: number) => score >= 80 ? CHART_COLORS.success : 
 export const ApplicationsReviewPage = () => {
     const { message } = App.useApp()
     const { t } = useLanguage()
+    const { isZimbabwe } = useCountry()
     const reduceMotion = useReducedMotion()
     const { user } = useFullIdentity()
     const { activeProgramId } = useActiveProgramId()
@@ -243,7 +246,7 @@ export const ApplicationsReviewPage = () => {
 
     const hasAiReview = !!selected && (selected.aiScore !== undefined && selected.aiScore !== null || !!selected.aiRecommendation || !!selected.aiJustification)
     const documentsPending = !!selected && !selected.documents.length && !!participantKey && !(participantKey in laterDocuments)
-    const documentChecklist = selected ? requiredDocumentChecklist({ ...selected, documents: selected.documents.length ? selected.documents : laterDocuments[participantKey] || [] }) : []
+    const documentChecklist = selected ? requiredDocumentChecklist({ ...selected, documents: selected.documents.length ? selected.documents : laterDocuments[participantKey] || [] }, isZimbabwe) : []
     const selectedStatus = selected ? normalizeStatus(selected.applicationStatus) : 'Pending'
 
     const details = selected ? (
@@ -277,7 +280,7 @@ export const ApplicationsReviewPage = () => {
                     [t('operations.applications.program'), selected.programName || t('common.unassigned')],
                     [t('operations.applications.applied'), toDate(selected.submittedAt)?.format('D MMM YYYY')],
                     [t('common.province'), selected.province],
-                    [t('common.beeLevel'), selected.beeLevel],
+                    ...(isZimbabwe ? [] : [[t('common.beeLevel'), selected.beeLevel]]),
                     [t('common.gender'), selected.gender],
                 ].map(([label, value]) => <div key={label as string}><dt>{label}</dt><dd>{value || <span className="applications-fact-missing">{t('Not provided')}</span>}</dd></div>)}
             </dl>
@@ -292,7 +295,7 @@ export const ApplicationsReviewPage = () => {
 
     return <DashboardPage className="applications-review-page">
         <div className='applications-status-strip'><Segmented block value={status} onChange={(value) => setStatus(String(value))} options={[{ value: 'Pending', label: <>{t('operations.applications.pending')} <span className='applications-status-count'>{counts.pending}</span></> }, { value: 'Accepted', label: <>{t('operations.applications.accepted')} <span className='applications-status-count'>{counts.accepted}</span></> }, { value: 'Rejected', label: <>{t('operations.applications.rejected')} <span className='applications-status-count'>{counts.rejected}</span></> }, { value: 'All', label: <>{t('operations.applications.all')} <span className='applications-status-count'>{analyticsRows.length}</span></> }]} /></div>
-        <FilterBar advancedDisplay="dropdown" onReset={() => { setProvince('All'); setBeeLevel('All'); setGender('All') }} primary={<><Input prefix={<SearchOutlined />} value={search} onChange={(event) => setSearch(event.target.value)} placeholder={t('operations.applications.search')} allowClear /><RangePicker presets={DATE_PRESETS().map((preset) => ({ ...preset, label: t(preset.label) }))} value={dateRange} onChange={(value) => setDateRange(value as [Dayjs, Dayjs] | null)} /></>} advanced={<><Select value={province} onChange={setProvince} options={[{ value: 'All', label: t('operations.applications.allProvinces') }, ...uniqueOptions(applications, 'province')]} /><Select value={beeLevel} onChange={setBeeLevel} options={[{ value: 'All', label: t('operations.applications.allBeeLevels') }, ...uniqueOptions(applications, 'beeLevel')]} /><Select value={gender} onChange={setGender} options={[{ value: 'All', label: t('operations.applications.allGenders') }, ...uniqueOptions(applications, 'gender')]} /></>} actions={<Button icon={<BarChartOutlined />} onClick={() => setAnalyticsOpen(true)}>{t('operations.applications.analytics')}</Button>} />
+        <FilterBar advancedDisplay="dropdown" onReset={() => { setProvince('All'); setBeeLevel('All'); setGender('All') }} primary={<><Input prefix={<SearchOutlined />} value={search} onChange={(event) => setSearch(event.target.value)} placeholder={t('operations.applications.search')} allowClear /><RangePicker presets={DATE_PRESETS().map((preset) => ({ ...preset, label: t(preset.label) }))} value={dateRange} onChange={(value) => setDateRange(value as [Dayjs, Dayjs] | null)} /></>} advanced={<><Select value={province} onChange={setProvince} options={[{ value: 'All', label: t('operations.applications.allProvinces') }, ...uniqueOptions(applications, 'province')]} />{!isZimbabwe && <Select value={beeLevel} onChange={setBeeLevel} options={[{ value: 'All', label: t('operations.applications.allBeeLevels') }, ...uniqueOptions(applications, 'beeLevel')]} />}<Select value={gender} onChange={setGender} options={[{ value: 'All', label: t('operations.applications.allGenders') }, ...uniqueOptions(applications, 'gender')]} /></>} actions={<Button icon={<BarChartOutlined />} onClick={() => setAnalyticsOpen(true)}>{t('operations.applications.analytics')}</Button>} />
         <div className={`compliance-workspace${detailOpen && selected ? ' compliance-workspace--detail' : ''}`}>
             <Card className="applications-panel compliance-participants">
                 <Select className="compliance-list-sort" aria-label={t('Sort applications')} prefix={<span className="compliance-sort-prefix">{t('Sort by')}</span>} variant="borderless" value={sort} onChange={setSort} options={[
@@ -356,7 +359,7 @@ export const ApplicationsReviewPage = () => {
                 <div className="applications-month-legend"><span className="is-accepted">{t('operations.applications.accepted')}</span><span className="is-pending">{t('operations.applications.pending')}</span><span className="is-rejected">{t('operations.applications.rejected')}</span></div>
             </div>
             <div className="applications-analytics-grid">
-                {([['operations.applications.genderBreakdown', genderBreakdown], ['common.beeLevel', beeBreakdown], ['common.province', provinceBreakdown]] as const).map(([titleKey, items]) => (
+                {([['operations.applications.genderBreakdown', genderBreakdown], ...(isZimbabwe ? [] : [['common.beeLevel', beeBreakdown]] as const), ['common.province', provinceBreakdown]] as const).map(([titleKey, items]) => (
                     <div className="applications-analytics-card" key={titleKey}>
                         <Typography.Text strong>{t(titleKey)}</Typography.Text>
                         {items.length
