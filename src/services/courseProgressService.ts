@@ -115,8 +115,13 @@ export const listCoursesForParticipant = async (user: FullIdentity, programId?: 
         })
     })
 
+    // Open (unassigned) courses come from the participant's own programme only: templates are readable by every
+    // signed-in user, so without this an SME is offered every incubator's published courses. Templates with no
+    // programme (older ones) still show.
+    const ownProgramId = programId || asString(participant?.programId)
     templateById.forEach((template, courseId) => {
         if (seen.has(courseId) || template.status !== 'published') return
+        if (ownProgramId && template.programId && template.programId !== ownProgramId) return
         const progress = progressByCourse.get(courseId)
 
         rows.push({
