@@ -1,0 +1,2 @@
+# Demo upload files are written byte for byte: a line-ending change breaks the offsets inside a PDF.
+*.pdf binary

@@ -2,6 +2,7 @@ import { Composition } from 'remotion'
 import { calculatePitchMetadata, Pitch } from './pitch/Pitch'
 import { calculateShowcaseMetadata, Showcase } from './Showcase'
 import { FPS, HEIGHT, WIDTH } from './theme'
+import { calculateFoundationsMetadata, Foundations } from './foundations/Foundations'
 
 export const RemotionRoot: React.FC = () => (
   <>
@@ -27,5 +28,19 @@ export const RemotionRoot: React.FC = () => (
     defaultProps={{ timings: {} }}
     calculateMetadata={calculateShowcaseMetadata}
   />
+  {([5, 7, 9] as const).map((cut) => (
+    <Composition
+      key={cut}
+      id={`Foundations${cut}`}
+      component={Foundations}
+      width={WIDTH}
+      height={HEIGHT}
+      fps={FPS}
+      // Replaced by calculateFoundationsMetadata: exactly 5, 7 or 9 minutes.
+      durationInFrames={FPS * 60 * cut}
+      defaultProps={{ cut, speech: {}, holds: {} }}
+      calculateMetadata={calculateFoundationsMetadata}
+    />
+  ))}
   </>
 )

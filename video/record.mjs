@@ -42,6 +42,12 @@ const ACCOUNTS = {
   certified: 'pule@kgalagadi-mining.test',
   clientCompany: 'director@kgalagadi-mining.test',
   admin: 'admin@smartinc.test',
+  // The Zimbabwean demo incubator ("Foundations"): Tatenda (operations), Farai (consultant), Rutendo (SME).
+  'neh-operations': 'operations@nhimbe-hub.test',
+  'neh-consultant': 'consultant@nhimbe-hub.test',
+  'neh-sme': 'sme@nhimbe-hub.test',
+  'neh-director': 'director@nhimbe-hub.test',
+  'neh-funder': 'funder@nhimbe-hub.test',
 }
 
 const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms))
@@ -1063,6 +1069,272 @@ const PITCH_SHOTS = {
 Object.assign(SHOTS, PITCH_SHOTS)
 
 // ---------------------------------------------------------------------------------------------------------------
+// "Foundations", the Zimbabwe film (src/foundations): the Nhimbe Enterprise Hub demo incubator in the light theme,
+// narrated from public/voiceover/foundations. Reseed (SEED_FOR_VIDEO=1 node scripts/seed-emulators.mjs --reset), then:
+//   THEME=light node record.mjs f-assess f-plan f-assign f-consultant f-evidence f-compliance f-measure f-training f-monitor f-report f-director f-funder f-apply f-optin
+// In that order: accepting the application (f-apply) adds a draft plan the assessment list opens on, and f-optin
+// reopens Rutendo's first-sign-in Welcome page (her account is put back afterwards).
+
+const FIRESTORE = 'http://127.0.0.1:8080/v1/projects/demo-smartinc/databases/(default)/documents'
+// Changes fields on a user document in the emulator; a field named in `mask` but absent from `fields` is removed.
+const patchUser = async (id, fields, mask) => {
+  const query = mask.map((field) => `updateMask.fieldPaths=${field}`).join('&')
+  const response = await fetch(`${FIRESTORE}/users/${id}?${query}`, { method: 'PATCH', headers: { Authorization: 'Bearer owner', 'Content-Type': 'application/json' }, body: JSON.stringify({ fields }) })
+  if (!response.ok) throw new Error(`users/${id}: ${response.status} ${await response.text()}`)
+}
+// The text and number boxes inside a form, in order (not its dropdown searches, radios, checkboxes or file inputs).
+const fields = (scope) => scope.locator('input:not([type=search]):not([type=file]):not([type=radio]):not([type=checkbox]):not([readonly])')
+const option = (page, label) => page.locator('.ant-select-dropdown:visible').getByText(label, { exact: true }).first()
+const NZUNGU_GROWTH = 'neh-prog-growth'
+
+const FOUNDATIONS_SHOTS = {
+  'f-apply': {
+    as: 'neh-operations',
+    scale: 1.5,
+    voice: 'foundations/apply',
+    url: '/shared/applications?demo=video',
+    ready: 'Masvingo Honey Co.',
+    act: async (page, d) => {
+      await d.hover(page.locator('.applications-review-page .ant-segmented-item').first(), 700)
+      await d.hover(text(page, 'Kariba Fish Farm'), 600)
+      await d.hover(page.locator('.applications-ai-score'), 1300)
+      await d.hover(page.locator('.applications-ai-justification'), 1500)
+      await d.hover(page.locator('.applications-answer').first(), 1500)
+      await d.hover(page.locator('.applications-documents'), 1200)
+      await d.click(button(page, 'Accept'), 2600)
+    },
+  },
+  'f-assess': {
+    as: 'neh-operations',
+    voice: 'foundations/assess',
+    url: '/operations/participants/diagnostic-plans?demo=video',
+    ready: 'Nzungu Foods',
+    act: async (page, d) => {
+      await d.click(text(page, 'Nzungu Foods'), 2200)
+      await d.hover(page.locator('.diagnostic-document-table').first(), 1200)
+      await d.hover(text(page, 'No monthly management accounts or cash-flow forecast'), 1200)
+      await d.hover(text(page, 'No written food-safety or hygiene procedures'), 1200)
+      await d.scroll(560, { x: 1130, y: 640, ms: 2400 })
+      await d.hover(text(page, 'Financial Management', { last: false }), 900)
+      await d.hover(text(page, 'Being addressed'), 1200)
+    },
+  },
+  'f-plan': {
+    as: 'neh-sme',
+    programme: NZUNGU_GROWTH,
+    voice: 'foundations/plan',
+    url: '/incubatee/diagnostic-plan?demo=video',
+    ready: 'Plan progress',
+    act: async (page, d) => {
+      await d.hover(text(page, 'Plan progress'), 900)
+      await d.hover(text(page, 'Cash Flow & Budgeting Workshop'), 1300)
+      await d.hover(text(page, 'Marketing Strategy Development'), 1300)
+      await d.hover(text(page, 'Food Safety & Hygiene Audit'), 1300)
+      await d.hover(text(page, 'Sign-off'), 400)
+      await d.scroll(420, { x: 960, y: 640, ms: 2200 })
+      await d.hover(text(page, 'Rutendo Gumbo', { exact: false }), 1500)
+      await d.hover(text(page, 'Tatenda Moyo', { exact: false }), 1500)
+    },
+  },
+  'f-assign': {
+    as: 'neh-operations',
+    voice: 'foundations/assign',
+    url: '/operations/interventions/assign?demo=video',
+    ready: 'Assign intervention',
+    act: async (page, d) => {
+      await d.click(button(page, 'Assign intervention'), 1000)
+      await d.type(page.locator('#participantId'), 'Nzungu', { delay: 40, pause: 400 })
+      await d.click(option(page, 'Nzungu Foods - Nhimbe Growth Programme 2026'), 600)
+      await d.click(page.locator('#interventionId'), 600)
+      await d.click(option(page, 'Bookkeeping Systems Setup'), 700)
+      await d.click(page.locator('#assigneeId'), 600)
+      await d.click(page.locator('.ant-select-dropdown:visible').getByText('Farai Ncube', { exact: false }).first(), 700)
+      await d.click(page.locator('#targetMetric'), 500)
+      await d.click(option(page, 'Sessions Completed'), 500)
+      await d.type(page.locator('#targetValue'), '3', { pause: 600 })
+      await d.hover(button(page, 'Continue', { last: true }), 900)
+    },
+  },
+  'f-consultant': {
+    as: 'neh-consultant',
+    voice: 'foundations/consultant',
+    url: '/consultant/interventions?demo=video',
+    ready: 'Marketing Strategy Development',
+    act: async (page, d) => {
+      await d.hover(text(page, 'Assigned'), 700)
+      await d.hover(text(page, 'In progress'), 600)
+      await d.hover(text(page, 'Marketing Strategy Development'), 700)
+      await d.click(button(page, 'View'), 1600)
+      await d.hover(modal(page).getByText('55%').first(), 900)
+      await d.click(modal(page).getByRole('button', { name: 'Update' }), 1600)
+      await d.hover(modal(page).getByText('Hours worked this update').first(), 900)
+    },
+  },
+  'f-evidence': {
+    as: 'neh-consultant',
+    voice: 'foundations/evidence',
+    url: '/consultant/interventions?demo=video',
+    ready: 'Marketing Strategy Development',
+    prepare: async (page) => {
+      await button(page, 'View').click()
+      await modal(page).getByRole('button', { name: 'Update' }).click()
+      await modal(page).getByText('Proof of evidence').waitFor({ timeout: 15_000 })
+      await wait(800)
+    },
+    act: async (page, d) => {
+      const form = modal(page)
+      await d.type(fields(form).nth(0), '2', { pause: 300 })
+      await d.type(fields(form).nth(1), '100', { clear: true, pause: 400 })
+      await d.type(form.locator('textarea').first(), 'Final session: marketing plan agreed, new price list and a supermarket pitch ready.', { delay: 22, pause: 400 })
+      await d.hover(form.getByRole('button', { name: 'Attach evidence' }), 400)
+      await d.click(form.getByRole('button', { name: 'Attach evidence' }), 200)
+      await d.upload(form.locator('input[type=file]').first(), 'Nzungu-Foods-session-register.pdf', 1600)
+      await d.hover(form.getByText('Nzungu-Foods-session-register.pdf').first(), 900)
+      await d.click(form.getByRole('button', { name: 'Apply update' }), 2200)
+    },
+  },
+  'f-compliance': {
+    as: 'neh-sme',
+    scale: 1.5,
+    programme: NZUNGU_GROWTH,
+    voice: 'foundations/compliance',
+    url: '/incubatee/compliance?demo=video',
+    ready: 'in order',
+    act: async (page, d) => {
+      await d.hover(text(page, '2 of 3 in order'), 900)
+      await d.click(text(page, 'Show more detail', { exact: false }), 1200)
+      await d.hover(text(page, 'ZIMRA tax clearance (ITF263)'), 1500)
+      await d.hover(text(page, 'Operations is checking it'), 1000)
+      await d.click(text(page, 'Show 2', { exact: false }), 1500)
+      await d.hover(text(page, 'National ID', { exact: false }), 1300)
+      await d.hover(text(page, 'Certificate of Incorporation', { exact: false }), 1500)
+    },
+  },
+  'f-measure': {
+    as: 'neh-sme',
+    programme: NZUNGU_GROWTH,
+    voice: 'foundations/measure',
+    url: '/incubatee/metrics?demo=video',
+    ready: 'Start check-in',
+    act: async (page, d) => {
+      const form = () => modal(page)
+      await d.hover(text(page, 'US$4,900'), 700)
+      await d.click(button(page, 'Start check-in'), 800)
+      // Last month's sections come preselected; this month she reports revenue and jobs.
+      await d.click(form().getByText('Orders and customers acquired').first(), 400)
+      await d.click(form().getByRole('button', { name: 'Continue' }), 700)
+      await d.type(fields(form()).nth(0), '5400', { delay: 35, pause: 150 })
+      await d.click(form().getByRole('button', { name: 'Attach evidence' }).nth(0), 100)
+      await d.upload(form().locator('input[type=file]').nth(0), 'Nzungu-Foods-bank-statement-Dec-2026.pdf', 600)
+      await d.type(fields(form()).nth(1), '6', { clear: true, pause: 100 })
+      await d.type(fields(form()).nth(2), '2', { clear: true, pause: 100 })
+      await d.click(form().getByRole('button', { name: 'Attach evidence' }).nth(1), 100)
+      await d.upload(form().locator('input[type=file]').nth(1), 'Nzungu-Foods-payslips-Dec-2026.pdf', 600)
+      await d.click(form().getByRole('button', { name: 'Save report' }), 1800)
+      await d.hover(text(page, 'US$5,400'), 1200)
+      await d.hover(page.locator('.recharts-surface').first(), 1200)
+    },
+  },
+  'f-training': {
+    as: 'neh-sme',
+    scale: 1.5,
+    programme: NZUNGU_GROWTH,
+    voice: 'foundations/training',
+    url: '/incubatee/lms?demo=video',
+    ready: 'Cash flow basics for small businesses',
+    act: async (page, d) => {
+      await d.hover(text(page, 'Cash flow basics for small businesses'), 900)
+      await d.click(text(page, 'Cash flow basics for small businesses'), 2200)
+      await d.hover(text(page, 'What cash flow is, and why profit is not cash', { exact: false }), 1400)
+      await d.scroll(260, { x: 960, y: 620, ms: 1600 })
+      await d.hover(button(page, 'Next'), 700)
+    },
+  },
+  'f-monitor': {
+    as: 'neh-operations',
+    voice: 'foundations/monitor',
+    url: '/operations/interventions/monitoring?demo=video',
+    ready: 'Status mix',
+    act: async (page, d) => {
+      await d.hover(text(page, 'Avg progress'), 700)
+      await d.hover(text(page, 'Held up'), 800)
+      await d.hover(text(page, 'Overdue'), 700)
+      await d.hover(text(page, 'Hold-up reasons'), 1300)
+      await d.click(text(page, 'Assignments', { last: false }), 1600)
+      await d.hover(text(page, 'Nzungu Foods'), 1000)
+    },
+  },
+  'f-report': {
+    as: 'neh-operations',
+    voice: 'foundations/report',
+    url: '/operations/impact-analysis?demo=video',
+    ready: 'Before and after support',
+    act: async (page, d) => {
+      await d.hover(text(page, 'Revenue growth'), 1100)
+      await d.hover(text(page, 'Jobs created'), 1100)
+      await d.hover(text(page, 'Portfolio over time'), 900)
+      await d.hover(page.locator('.recharts-surface').first(), 1500)
+      await d.scroll(420, { x: 960, y: 640, ms: 2000 })
+      await d.hover(text(page, 'Before and after support'), 1500)
+    },
+  },
+  'f-director': {
+    as: 'neh-director',
+    voice: 'foundations/director',
+    url: '/director?demo=video',
+    ready: 'Needs your attention',
+    act: async (page, d) => {
+      await d.hover(text(page, 'Revenue growth'), 700)
+      await d.hover(text(page, 'Needs your attention'), 600)
+      await d.hover(text(page, '4 interventions are overdue', { exact: false }), 1100)
+      await d.scroll(360, { x: 960, y: 640, ms: 1600 })
+      await d.hover(text(page, 'Nhimbe Growth Programme 2026', { last: true }), 1000)
+    },
+  },
+  'f-funder': {
+    as: 'neh-funder',
+    voice: 'foundations/funder',
+    url: '/funder?demo=video',
+    ready: 'Welcome back',
+    act: async (page, d) => {
+      await d.hover(text(page, 'Revenue growth'), 900)
+      await d.hover(text(page, 'Jobs'), 700)
+      await d.hover(page.locator('.recharts-surface').first(), 1600)
+      await d.scroll(360, { x: 960, y: 640, ms: 1600 })
+      await d.hover(text(page, 'Food processing'), 900)
+    },
+  },
+  'f-optin': {
+    as: 'neh-sme',
+    scale: 1.5,
+    programme: NZUNGU_GROWTH,
+    voice: 'foundations/optin',
+    // Rutendo's account as it is before her first sign-in, so the Welcome page asks about WhatsApp.
+    before: () => patchUser('neh-sme', { firstLoginComplete: { booleanValue: false } }, ['firstLoginComplete', 'whatsappConsent']),
+    after: () => patchUser('neh-sme', { firstLoginComplete: { booleanValue: true } }, ['firstLoginComplete']),
+    url: '/welcome',
+    ready: 'Let’s get started',
+    prepare: async (page) => {
+      await button(page, 'Let’s get started').click()
+      await page.getByText('I run or represent a business', { exact: false }).click({ timeout: 30_000 })
+      await button(page, 'Continue as SME').click()
+      await page.locator('.welcome-step-whatsapp').waitFor({ timeout: 30_000 })
+    },
+    act: async (page, d) => {
+      const number = page.locator('.welcome-panel input').first()
+      await number.waitFor({ timeout: 30_000 }).catch(() => console.warn('  WhatsApp panel not shown'))
+      await wait(500)
+      // Entered in one go, as autofill would: the form flags a part-typed number as invalid on every keystroke.
+      if (await d.click(number, 300)) await page.keyboard.insertText('+263 77 214 3958')
+      await wait(700)
+      await d.click(page.locator('.welcome-panel .ant-checkbox-wrapper'), 900)
+      await d.click(button(page, 'Turn on WhatsApp updates'), 2200)
+    },
+  },
+}
+Object.assign(SHOTS, FOUNDATIONS_SHOTS)
+
+// ---------------------------------------------------------------------------------------------------------------
 
 const signIn = async (page, email) => {
   await page.goto(`${APP}/auth`, { waitUntil: 'domcontentloaded', timeout: 90_000 })
@@ -1078,11 +1350,15 @@ const recordShot = async (browser, name) => {
   rmSync(frameDir, { recursive: true, force: true })
   mkdirSync(frameDir, { recursive: true })
 
-  const context = await browser.newContext({ viewport: SIZE, deviceScaleFactor: 1, acceptDownloads: false })
-  await context.addInitScript(({ theme }) => {
-    localStorage.setItem('smartv2.activeProgramId', 'all')
+  // `scale` films a smaller window at a higher pixel density, so a sparse page fills the frame and stays sharp.
+  const scale = shot.scale ?? 1
+  const view = { width: Math.round(SIZE.width / scale), height: Math.round(SIZE.height / scale) }
+  const context = await browser.newContext({ viewport: view, deviceScaleFactor: scale, acceptDownloads: false })
+  // `programme` picks the workspace programme (an SME sees only its own programme's courses with one chosen).
+  await context.addInitScript(({ theme, programme }) => {
+    localStorage.setItem('smartv2.activeProgramId', programme)
     localStorage.setItem('smartv2.themeMode', theme)
-  }, { theme: THEME })
+  }, { theme: THEME, programme: shot.programme ?? 'all' })
   await context.addInitScript(CURSOR_SCRIPT)
   const page = await context.newPage()
   try {
@@ -1116,7 +1392,7 @@ const recordShot = async (browser, name) => {
     await cdp.send('Page.startScreencast', { format: 'jpeg', quality: 92, maxWidth: SIZE.width, maxHeight: SIZE.height, everyNthFrame: 1 })
     const started = Date.now()
     const director = createDirector(page)
-    await director.moveTo(SIZE.width * 0.55, SIZE.height * 0.45, 1)
+    await director.moveTo(view.width * 0.55, view.height * 0.45, 1)
     await wait(600)
     if (shot.signInOnCamera) {
       await director.type(page.locator('#auth_email'), ACCOUNTS[shot.as], { delay: 40, pause: 300 })
@@ -1135,7 +1411,8 @@ const recordShot = async (browser, name) => {
     }
     await shot.act(page, director)
     // Hold the last screen until the narration is over.
-    const target = (speechSeconds(name) + HOLD_AFTER_SPEECH_S) * 1000
+    // `voice` names the narration when it is not public/voiceover/<shot>.mp3.
+    const target = (speechSeconds(shot.voice ?? name) + HOLD_AFTER_SPEECH_S) * 1000
     if (Date.now() - started < target) await wait(target - (Date.now() - started))
     const end = Date.now() / 1000
     await cdp.send('Page.stopScreencast')
@@ -1155,9 +1432,11 @@ const recordShot = async (browser, name) => {
     execFileSync(FFMPEG, ['-y', '-loglevel', 'error', '-f', 'concat', '-safe', '0', '-i', path.join(frameDir, 'frames.txt'),
       '-vf', `scale=${SIZE.width}:${SIZE.height}:flags=lanczos,format=yuv420p`, '-r', '30', '-fps_mode', 'cfr', '-c:v', 'libx264', '-crf', '17', '-preset', 'slow', '-movflags', '+faststart', output],
     { stdio: 'inherit' })
-    console.log(`saved recordings/${name}.mp4 (${(end - started / 1000).toFixed(1)} s, narration ${speechSeconds(name).toFixed(1)} s)`)
+    console.log(`saved recordings/${name}.mp4 (${(end - started / 1000).toFixed(1)} s, narration ${speechSeconds(shot.voice ?? name).toFixed(1)} s)`)
   } finally {
     await context.close()
+    // `after` puts back anything `before` changed for the shot.
+    if (shot.after) await shot.after().catch((error) => console.warn('  after failed:', error.message))
   }
 }
 

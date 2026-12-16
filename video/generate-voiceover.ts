@@ -1,11 +1,14 @@
-// Generates one narration MP3 per scene with ElevenLabs: public/voiceover/<scene id>.mp3 for the walkthrough, and
-// public/voiceover/pitch/<scene id>.mp3 for the pitch (--pitch).
+// Generates one narration MP3 per scene with ElevenLabs: public/voiceover/<scene id>.mp3 for the walkthrough,
+// public/voiceover/pitch/<scene id>.mp3 for the pitch (--pitch), and public/voiceover/foundations/<scene id>.mp3
+// (plus <scene id>--short.mp3 for the 5-minute cut's shorter lines) for the Zimbabwe film (--foundations).
 // Reads ELEVENLABS_API_KEY (and optional VOICE_ID / MODEL_ID) from video/.env.
 // Run: node generate-voiceover.ts            (skips scenes whose MP3 already exists)
 //      node generate-voiceover.ts --force    (regenerates all of them)
 //      node generate-voiceover.ts intro kpis (regenerates just those scenes)
 //      node generate-voiceover.ts --pitch    (the same, for the pitch's scenes)
+//      node generate-voiceover.ts --foundations [scene ids]
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { SCENES as FOUNDATIONS } from './src/foundations/script.ts'
 import { PITCH } from './src/pitch/script.ts'
 import { SCENES } from './src/script.ts'
 
@@ -21,39 +24,56 @@ const env = Object.fromEntries(
 
 const apiKey = env.ELEVENLABS_API_KEY
 if (!apiKey) throw new Error('ELEVENLABS_API_KEY is missing from video/.env')
-// "Alice" (clear, educational, British): one of ElevenLabs' built-in voices, which every plan can use through the
-// API (library voices such as "Rachel" need a paid plan). Multilingual v2 rather than the app's Turbo model:
-// narration is generated once, so quality matters more than latency here.
-const voiceId = env.ELEVENLABS_VOICE_ID || 'Xb7hH8MSUJpSbSDYk0k2'
-const modelId = env.ELEVENLABS_MODEL_ID || 'eleven_multilingual_v2'
-
 const args = process.argv.slice(2)
 const force = args.includes('--force')
 const pitch = args.includes('--pitch')
+const foundations = args.includes('--foundations')
 const only = args.filter((arg) => !arg.startsWith('--'))
 
-const outDir = new URL(pitch ? './public/voiceover/pitch/' : './public/voiceover/', import.meta.url)
-mkdirSync(outDir, { recursive: true })
-// The walkthrough is read at a calm pace (0.9); the pitch at normal speed (1.0), so its 8-minute cut fits.
-const pace = pitch ? { speed: 1.0, style: 0.3 } : { speed: 0.9, style: 0.2 }
+// "Alice" (clear, educational, British) for the walkthrough and pitch. The Zimbabwe film is read by "Thandi", a
+// Southern African professional voice (trained on real recordings, so it sounds the least synthetic); the other
+// candidates tried were Katlego, Claire and Cheyenne. FOUNDATIONS_VOICE_ID in .env swaps it.
+const voiceId = foundations ? env.FOUNDATIONS_VOICE_ID || 'BcpjRWrYhDBHmOnetmBl' : env.ELEVENLABS_VOICE_ID || 'Xb7hH8MSUJpSbSDYk0k2'
+// Multilingual v2 rather than the app's Turbo model: narration is generated once, so quality matters more than latency.
+const modelId = env.ELEVENLABS_MODEL_ID || 'eleven_multilingual_v2'
 
-for (const scene of pitch ? PITCH : SCENES) {
-  const file = new URL(`${scene.id}.mp3`, outDir)
-  const wanted = only.length ? only.includes(scene.id) : force || !existsSync(file)
+const outDir = new URL(foundations ? './public/voiceover/foundations/' : pitch ? './public/voiceover/pitch/' : './public/voiceover/', import.meta.url)
+mkdirSync(outDir, { recursive: true })
+// The walkthrough is read at a calm pace (0.9); the pitch at normal speed (1.0); the film a touch slower and warmer.
+const pace = foundations ? { speed: 0.95, style: 0.25, stability: 0.45 } : pitch ? { speed: 1.0, style: 0.3 } : { speed: 0.9, style: 0.2 }
+
+type Line = { id: string; text: string; before?: string; after?: string }
+const lines: Line[] = foundations
+  ? FOUNDATIONS.flatMap((scene, index) => {
+      // The lines either side, so each clip keeps the flow of the film rather than starting cold.
+      const before = FOUNDATIONS[index - 1]?.narration
+      const after = FOUNDATIONS[index + 1]?.narration
+      return [
+        { id: scene.id, text: scene.narration, before, after },
+        ...(scene.short ? [{ id: `${scene.id}--short`, text: scene.short, before, after }] : []),
+      ]
+    })
+  : (pitch ? PITCH : SCENES).map((scene) => ({ id: scene.id, text: scene.narration }))
+
+for (const line of lines) {
+  const file = new URL(`${line.id}.mp3`, outDir)
+  const wanted = only.length ? only.includes(line.id) || only.includes(line.id.replace(/--short$/, '')) : force || !existsSync(file)
   // A pitch chapter card is silent.
-  if (!wanted || !scene.narration) continue
+  if (!wanted || !line.text) continue
 
   const response = await fetch(`https://api.elevenlabs.io/v1/text-to-speech/${voiceId}`, {
     method: 'POST',
     headers: { 'xi-api-key': apiKey, 'Content-Type': 'application/json', Accept: 'audio/mpeg' },
     body: JSON.stringify({
-      text: scene.narration,
+      text: line.text,
       model_id: modelId,
       voice_settings: { stability: 0.5, similarity_boost: 0.75, ...pace },
+      ...(line.before ? { previous_text: line.before } : {}),
+      ...(line.after ? { next_text: line.after } : {}),
     }),
   })
-  if (!response.ok) throw new Error(`ElevenLabs ${response.status} for ${scene.id}: ${(await response.text()).slice(0, 300)}`)
+  if (!response.ok) throw new Error(`ElevenLabs ${response.status} for ${line.id}: ${(await response.text()).slice(0, 300)}`)
 
   writeFileSync(file, Buffer.from(await response.arrayBuffer()))
-  console.log(`saved ${pitch ? 'voiceover/pitch' : 'voiceover'}/${scene.id}.mp3`)
+  console.log(`saved ${foundations ? 'voiceover/foundations' : pitch ? 'voiceover/pitch' : 'voiceover'}/${line.id}.mp3`)
 }
