@@ -80,6 +80,7 @@ export const FunderDashboardPage = () => {
     const trendChart = useMemo<Highcharts.Options>(() => {
         const revenue = metric === 'revenue'
         const lastIndex = months.length - 1
+        const firstReported = months.findIndex((month) => month.revenue)
         const figure = (value: number) => (revenue ? `${money.spacedPrefix}${compactAmount(value)}` : value.toLocaleString())
         return {
             // Revenue reads as a running level (area); jobs as a monthly headcount (columns).
@@ -115,8 +116,9 @@ export const FunderDashboardPage = () => {
                 name: t('Revenue'),
                 color: ACCENT,
                 fillColor: { linearGradient: { x1: 0, y1: 0, x2: 0, y2: 1 }, stops: [[0, 'rgba(109, 93, 251, .32)'], [1, 'rgba(109, 93, 251, 0)']] },
-                // The month still being reported has no point yet: a part-reported total would read as a fall.
-                data: months.map((month, index) => (monthOpen && index === lastIndex ? null : month.revenue)),
+                // The month still being reported has no point yet: a part-reported total would read as a fall. Months
+                // before the first report have none either: drawn as zero, the line would leap when reporting starts.
+                data: months.map((month, index) => (index < firstReported || (monthOpen && index === lastIndex) ? null : month.revenue)),
             } : {
                 type: 'column',
                 name: t('Jobs'),
