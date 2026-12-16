@@ -544,7 +544,7 @@ export const AllocatedInterventions = () => {
             >
                 {selected && (
                     <Space direction="vertical" size={16} style={{ width: '100%' }}>
-                        <Descriptions bordered size="small" column={{ xs: 1, md: 2 }} items={[
+                        <Descriptions bordered size="small" column={{ xs: 1, sm: 1, md: 2, lg: 2, xl: 2, xxl: 2, xxxl: 2 }} items={[
                             { key: 'beneficiary', label: t('SME Name'), children: selected.beneficiaryName },
                             { key: 'status', label: t('Status'), children: <Tag color={statusColor(selected.status)}>{statusLabel(selected)}</Tag> },
                             { key: 'assignee', label: t('Facilitator acceptance'), children: formatStatus(selected.assigneeStatus) },

@@ -26,7 +26,7 @@ export default function ApplicationReviewPanel({ values, complianceScore, docume
   return (
     <Space direction="vertical" size={14} style={{ width: '100%' }}>
       <Card title={t('Business details')} className="program-application-soft-card">
-        <Descriptions bordered size="small" column={{ xs: 1, md: 2 }}>
+        <Descriptions bordered size="small" column={{ xs: 1, sm: 1, md: 2, lg: 2, xl: 2, xxl: 2, xxxl: 2 }}>
           <Descriptions.Item label={t('Business name')}>{valueOrDash(values.beneficiaryName)}</Descriptions.Item>
           <Descriptions.Item label={t('Owner name')}>{valueOrDash(values.participantName)}</Descriptions.Item>
           <Descriptions.Item label={t('Email')}>{valueOrDash(values.email)}</Descriptions.Item>
@@ -41,7 +41,7 @@ export default function ApplicationReviewPanel({ values, complianceScore, docume
       </Card>
 
       <Card title={t('Location and motivation')} className="program-application-soft-card">
-        <Descriptions bordered size="small" column={{ xs: 1, md: 2 }}>
+        <Descriptions bordered size="small" column={{ xs: 1, sm: 1, md: 2, lg: 2, xl: 2, xxl: 2, xxxl: 2 }}>
           <Descriptions.Item label={t('Business address')}>{valueOrDash(values.businessAddress)}</Descriptions.Item>
           <Descriptions.Item label={t('City')}>{valueOrDash(values.city)}</Descriptions.Item>
           <Descriptions.Item label={t('Province')}>{valueOrDash(values.province)}</Descriptions.Item>
@@ -55,7 +55,7 @@ export default function ApplicationReviewPanel({ values, complianceScore, docume
       </Card>
 
       <Card title={t('SWOT analysis')} className="program-application-soft-card">
-        <Descriptions bordered size="small" column={{ xs: 1, md: 2 }}>
+        <Descriptions bordered size="small" column={{ xs: 1, sm: 1, md: 2, lg: 2, xl: 2, xxl: 2, xxxl: 2 }}>
           <Descriptions.Item label={t('Strengths')}>{valueOrDash(values.swotStrengths)}</Descriptions.Item>
           <Descriptions.Item label={t('Weaknesses')}>{valueOrDash(values.swotWeaknesses)}</Descriptions.Item>
           <Descriptions.Item label={t('Opportunities')}>{valueOrDash(values.swotOpportunities)}</Descriptions.Item>
@@ -65,7 +65,7 @@ export default function ApplicationReviewPanel({ values, complianceScore, docume
 
       {programQuestions.length ? (
         <Card title={t('Programme questions')} className="program-application-soft-card">
-          <Descriptions bordered size="small" column={{ xs: 1, md: 2 }}>
+          <Descriptions bordered size="small" column={{ xs: 1, sm: 1, md: 2, lg: 2, xl: 2, xxl: 2, xxxl: 2 }}>
             {programQuestions.map((question) => (
               <Descriptions.Item key={question.id} label={question.label}>
                 {valueOrDash(values.profile?.[question.id])}
@@ -76,7 +76,7 @@ export default function ApplicationReviewPanel({ values, complianceScore, docume
       ) : null}
 
       <Card title={t('Compliance')} className="program-application-soft-card">
-        <Descriptions bordered size="small" column={{ xs: 1, md: 2 }}>
+        <Descriptions bordered size="small" column={{ xs: 1, sm: 1, md: 2, lg: 2, xl: 2, xxl: 2, xxxl: 2 }}>
           <Descriptions.Item label={t('Compliance score')}>
             <Tag color={complianceScore >= 80 ? 'green' : complianceScore >= 50 ? 'orange' : 'red'}>{complianceScore}%</Tag>
           </Descriptions.Item>

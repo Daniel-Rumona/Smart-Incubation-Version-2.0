@@ -753,10 +753,11 @@ export const DiagnosticPlansPage = () => {
                 </header>
 
                 <DividerTitle>{t('Business Overview')}</DividerTitle>
+                {/* Every breakpoint is named: antd fills unnamed wide ones from its defaults (4 across), which squeezes the values. */}
                 <Descriptions
                     bordered
                     size="small"
-                    column={{ xs: 1, md: 2 }}
+                    column={{ xs: 1, sm: 1, md: 2, lg: 2, xl: 2, xxl: 2, xxxl: 2 }}
                     className="diagnostic-clean-descriptions"
                     items={[
                         { key: 'owner', label: t('Business Owner'), children: displayValue(selected.participantName) },

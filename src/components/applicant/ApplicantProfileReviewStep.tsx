@@ -55,7 +55,7 @@ export default function ApplicantProfileReviewStep({ values }: ApplicantProfileR
       </Row>
 
       <Card size="small" title={t('Review captured information')} className="applicant-profile-review-card">
-        <Descriptions bordered size="small" column={{ xs: 1, md: 2 }}>
+        <Descriptions bordered size="small" column={{ xs: 1, sm: 1, md: 2, lg: 2, xl: 2, xxl: 2, xxxl: 2 }}>
           <Descriptions.Item label={t('Full name')}>{display(values.participantName || values.fullName)}</Descriptions.Item>
           <Descriptions.Item label={t('Email')}>{display(values.email)}</Descriptions.Item>
           <Descriptions.Item label={t('Gender')}>{displayLabel(values.gender)}</Descriptions.Item>

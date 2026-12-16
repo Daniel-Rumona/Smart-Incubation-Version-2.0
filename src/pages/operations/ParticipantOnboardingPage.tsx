@@ -152,7 +152,7 @@ export const ParticipantOnboardingPage = () => {
         </Space>}
         {stepKey === 'review' && <Space orientation="vertical" className="operations-onboarding-section">
           <Alert type="success" showIcon icon={<FileDoneOutlined />} message={isReception ? t('They get an email to set their password. Their application goes to operations as Pending.') : t('operations.participants.reviewHint')} />
-          <Descriptions bordered size="small" column={{ xs: 1, md: 2 }} items={[
+          <Descriptions bordered size="small" column={{ xs: 1, sm: 1, md: 2, lg: 2, xl: 2, xxl: 2, xxxl: 2 }} items={[
             { key: 'name', label: t('common.name'), children: values.participantName },
             { key: 'email', label: t('common.email'), children: values.email },
             { key: 'enterprise', label: t('operations.participants.enterprise'), children: values.businessName },
