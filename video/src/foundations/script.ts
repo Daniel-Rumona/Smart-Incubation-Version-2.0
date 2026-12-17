@@ -23,7 +23,7 @@ export type Clip = { src: string; from: number; to: number; zoom?: { x: number; 
 export type Motif = 'foundation' | 'rutendo' | 'notebook' | 'buyer' | 'incubator' | 'gaps' | 'after' | 'ready' | 'incubator-after' | 'montage'
 
 /** One WhatsApp exchange on the phone mock-up (WhatsAppScenes.tsx). */
-export type Chat = 'digest' | 'sme' | 'booking' | 'chase' | 'checkback' | 'followup'
+export type Chat = 'digest' | 'sme' | 'booking' | 'chase' | 'checkback' | 'followup' | 'smartqx'
 
 export type Scene = {
   id: string
@@ -65,7 +65,7 @@ export const SCENES: Scene[] = [
     shoot:
       'Rutendo (30s) in her small production room in Msasa: peanuts roasting, the grinder running, jars filled and labelled by hand. Her phone buzzes with WhatsApp orders. She loads a box of jars into a car boot for a delivery to a tuck shop. Warm, handheld, natural light.',
     narration:
-      'Rutendo makes peanut butter in Msasa, Harare. Her product is good, and her customers come back. Orders arrive faster than she can fill them. And she has a plan: a second roaster, two more staff, and a place on supermarket shelves.',
+      'Rutendo makes peanut butter in Msasa, Harare. Orders arrive faster than she can fill them. And she has a plan: a second roaster, two more staff, and a place on supermarket shelves.',
   },
   {
     id: 'owners',
@@ -89,6 +89,9 @@ export const SCENES: Scene[] = [
       'Night. Rutendo at the kitchen table: a school exercise book of sales, a biscuit tin of receipts, a calculator, her phone scrolling a long WhatsApp chat. She adds a column, crosses it out, starts again. Close-ups of handwriting; a single lamp.',
     narration:
       'But behind the jars, the business lives in an exercise book, a tin of receipts and a hundred WhatsApp chats. How much did she really make last month? Which product earns the most? She works harder every month, and still cannot see her business clearly.',
+    short:
+      'But behind the jars, the business lives in an exercise book, a tin of receipts and a hundred WhatsApp chats. She works harder every month, and still cannot see her business clearly.',
+    shortIn: [5, 7],
   },
   {
     id: 'buyer',
@@ -145,7 +148,8 @@ export const SCENES: Scene[] = [
   {
     id: 'journey',
     cuts: [5, 7, 9],
-    shortIn: [5, 7],
+    // The bricks on screen name all seven stages, so every cut uses the short line.
+    shortIn: [5, 7, 9],
     kind: 'journey',
     narration:
       'It is one platform for incubators and enterprise development organisations, and it takes every business through the same journey: apply, assess, plan, support, prove, measure and report. Here is how it worked for Rutendo.',
@@ -204,6 +208,15 @@ export const SCENES: Scene[] = [
     label: 'Consultant workspace',
     clips: [{ src: 'f-consultant', from: 0.5, to: 11.5 }],
     narration: 'Farai, one of her consultants, sees exactly what is assigned to him, and updates his progress as the work happens.',
+  },
+  {
+    id: 'books',
+    cuts: [5, 7, 9],
+    kind: 'screen',
+    stage: 'Support',
+    label: 'Bookkeeping in Qx-Core',
+    clips: [{ src: 'f-qx', from: 0.5, to: 10.5, zoom: { x: 0.57, y: 0.42, scale: 1.3 } }],
+    narration: 'And her books leave the exercise book behind: in Qx-Core, she keeps them just by chatting.',
   },
   {
     id: 'digest',
@@ -273,7 +286,7 @@ export const SCENES: Scene[] = [
     label: 'Compliance documents',
     clips: [{ src: 'f-compliance', from: 0.5, to: 17.0 }],
     narration:
-      'Her company documents live there too: her national ID, her certificate of incorporation and her ZIMRA tax clearance, each checked by the incubator, and each with its expiry date tracked.',
+      'Her company documents live there too, from her national ID to her ZIMRA tax clearance, each checked by the incubator, with its expiry date tracked.',
   },
   {
     id: 'chase',
@@ -292,9 +305,12 @@ export const SCENES: Scene[] = [
     kind: 'screen',
     stage: 'Measure',
     label: 'Monthly figures',
-    clips: [{ src: 'f-measure', from: 1.2, to: 20.0 }],
-    narration:
-      'Every month, Rutendo records the numbers that matter, revenue and jobs, with evidence. For the first time, she can see her business on one screen, in US dollars.',
+    // Ends on the currency choice: amounts show in US dollars, ZiG or rand, as the incubator sets it. Shown, not said.
+    clips: [
+      { src: 'f-measure', from: 6.0, to: 17.5 },
+      { src: 'f-currency', from: 3.0, to: 12.5, zoom: { x: 0.5, y: 0.52, scale: 1.5 } },
+    ],
+    narration: 'Every month, Rutendo records the numbers that matter, revenue and jobs, with evidence. For the first time, she can see her business on one screen.',
   },
   {
     id: 'checkback',
@@ -305,7 +321,7 @@ export const SCENES: Scene[] = [
     who: 'Rutendo · business owner',
     points: ['Did the support change anything?', 'One tap: Yes, Partly or No', 'A short note, in her words'],
     narration:
-      'Weeks later, the platform checks that the support made a difference. Rutendo is asked on WhatsApp whether the change has happened in her business. One tap and a short note, and it is recorded.',
+      'Weeks later, Rutendo is asked on WhatsApp whether the support changed anything in her business. One tap and a short note, and it is recorded.',
   },
   {
     id: 'followup',
@@ -316,6 +332,18 @@ export const SCENES: Scene[] = [
     who: 'Farai · consultant',
     points: ['The consultant checks too', 'Achieved, partially or not yet', 'Every result checked twice'],
     narration: 'Her consultant confirms it from his side as well, so every result is checked twice: once by the business, and once by the expert.',
+  },
+  {
+    id: 'twin',
+    cuts: [5, 7, 9],
+    kind: 'screen',
+    stage: 'Measure',
+    label: 'Digital twin',
+    clips: [{ src: 'f-twin', from: 0.5, to: 31.0 }],
+    shortClips: [{ src: 'f-twin', from: 8.0, to: 29.0 }],
+    narration:
+      'Her records also build a digital twin of Nzungu Foods: six months played back, and six ahead. Red weeks show a risk before it happens. Ask the twin for the fastest way to be funding-ready, and it switches on the moves that get there.',
+    short: 'Her records also build a digital twin of the business: the months behind her, the months ahead, and the fastest way to be ready for funding.',
   },
   {
     id: 'training',
@@ -375,6 +403,9 @@ export const SCENES: Scene[] = [
       'Same production room, nine months on: labelled shelves, a second roaster, two staff in hairnets and aprons. Rutendo at a laptop, her monthly revenue chart on screen. A food-safety certificate on the wall. Morning light.',
     narration:
       'Nine months later, the peanut butter has not changed. The business behind it has. Her books are up to date. She knows her costs, her margins and her best-selling jars. And her production room has passed its food-safety audit.',
+    short:
+      'Nine months later, the peanut butter has not changed. The business behind it has. Her books are up to date, she knows her margins, and her production room has passed its food-safety audit.',
+    shortIn: [5, 7],
   },
   {
     id: 'ready',
@@ -402,7 +433,7 @@ export const SCENES: Scene[] = [
     shoot:
       'Montage, one beat each, morning light: drip-irrigated greens in Goromonzi; a metal fabrication workshop in Belmont, Bulawayo; a tailor at her machine in Sakubva, Mutare; a solar installer on a roof in Gweru; a poultry farmer in Chinhoyi. End on the opening foundation, now with walls.',
     narration:
-      'Across Zimbabwe, from the fields of Goromonzi to the workshops of Bulawayo and the tailors of Mutare, the ambition is already there. What makes the difference is what lies underneath it.',
+      'Across Zimbabwe, from Goromonzi to Bulawayo to Mutare, the ambition is already there. What makes the difference is what lies underneath it.',
   },
   {
     id: 'who',
@@ -415,7 +446,7 @@ export const SCENES: Scene[] = [
     id: 'close',
     cuts: [5, 7, 9],
     kind: 'close',
-    narration: 'We don’t just support businesses. We help build the systems, capabilities and foundations that enable them to grow. Smart Incubation, powered by Quantilytix.',
+    narration: 'We don’t just support businesses. We help build the systems, capabilities and foundations that enable them to grow.',
   },
 ]
 

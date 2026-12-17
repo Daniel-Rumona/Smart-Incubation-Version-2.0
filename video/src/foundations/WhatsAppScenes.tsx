@@ -25,7 +25,33 @@ const SME_MENU: Sheet['sections'] = [
 ]
 
 /** Each chat as steps at shares (0–1) of the scene, so a longer cut simply plays the same chat more slowly. */
-const CHATS: Record<Chat, { contact: Who; clock: string; steps: Step[]; side?: 'chase' }> = {
+/** Each chat as steps at shares (0–1) of the scene. `title`/`avatar` set the chat header (Smart Incubation by default). */
+const CHATS: Record<Chat, { contact: Who; clock: string; steps: Step[]; side?: 'chase'; title?: string; avatar?: 'qx' }> = {
+  // Smart Qx: the Qx-Core books on WhatsApp, for the smallest businesses. Its onboarding is worded as the bot words it
+  // (currency, then "Step 1 of 5: what you sell", then "Step 2 of 5: your first sale"); Ronald's own replies and the
+  // bot's answers to them are a simulation in the same words and style. The number is never shown.
+  smartqx: {
+    contact: 'ronald',
+    clock: '07:42',
+    title: 'SmartQx',
+    avatar: 'qx',
+    steps: [
+      { kind: 'bot', at: 0.03, text: 'First, which currency do you use? Tap one, or type yours, like BWP or KES.', buttons: ['US Dollar ($)', 'ZiG (ZWG)', 'Rand (R)'] },
+      { kind: 'tap', at: 0.38, message: 0, button: 0 },
+      { kind: 'me', at: 0.4, text: 'US Dollar ($)' },
+      { kind: 'bot', at: 0.44, text: 'Got it. I’ll use US Dollars.' },
+      { kind: 'bot', at: 0.48, text: '*Step 1 of 5: what you sell*\n\nSelling goods? Tell me what you bought to sell, like I bought 100 tomatoes for $200.\nSelling a service? Tell me what you do, like I do plumbing or I braid hair.' },
+      { kind: 'me', at: 0.6, text: 'I install solar systems', typed: true },
+      { kind: 'bot', at: 0.64, text: '✅ Got it — I’ll treat *Solar installation* as a service (no stock needed). What do you usually charge? Reply: [amount] — or just record the sale when it happens.' },
+      { kind: 'me', at: 0.72, text: '$450 for a home system', typed: true },
+      { kind: 'bot', at: 0.75, text: '✅ Solar installation: $450 for a home system.\n\n*Step 2 of 5: your first sale*\n\nTell me a sale the way you’d tell a friend. I show you every record before I save it.' },
+      { kind: 'me', at: 0.85, text: 'I installed a system for Mr Ncube for $450', typed: true },
+      { kind: 'bot', at: 0.88, text: '🧾 *Check this sale*\nMr Ncube · Solar installation · $450.00\n\nHas Mr Ncube paid yet?', buttons: ['✅ Paid', '⏳ Not yet'] },
+      { kind: 'tap', at: 0.94, message: 10, button: 1 },
+      { kind: 'me', at: 0.95, text: '⏳ Not yet' },
+      { kind: 'bot', at: 0.98, text: '✅ Saved. Mr Ncube owes you *$450*.' },
+    ],
+  },
   sme: {
     contact: 'rutendo',
     clock: '10:24',
@@ -121,11 +147,12 @@ const CHATS: Record<Chat, { contact: Who; clock: string; steps: Step[]; side?: '
   },
 }
 
-type Who = 'rutendo' | 'tatenda' | 'farai'
+type Who = 'rutendo' | 'tatenda' | 'farai' | 'ronald'
 const FACES: Record<Who, React.ReactNode> = {
   rutendo: <Rutendo prop="none" smile={0.8} />,
   tatenda: <Tatenda smile={0.7} />,
   farai: <Person hair="short" glasses beard top="#3d4a3a" skin="#4a2c1d" smile={0.6} phase={63} />,
+  ronald: <Person hair="short" beard top="#22314f" skin="#3d2418" smile={0.7} phase={21} />,
 }
 
 // ---- WhatsApp pieces ------------------------------------------------------------------------------------------------
@@ -205,6 +232,17 @@ const MeBubble: React.FC<{ text: string; clock: string; read: boolean }> = ({ te
   </div>
 )
 
+/** Qx's mark: a ring running purple to magenta, with a dot where it closes. */
+const QxAvatar: React.FC<{ size: number }> = ({ size }) => (
+  <div style={{ flex: 'none', width: size, height: size, borderRadius: '50%', background: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+    <svg width={size * 0.72} height={size * 0.72} viewBox="0 0 40 40">
+      <defs><linearGradient id="qx-ring" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#4c1d95" /><stop offset="1" stopColor="#db2777" /></linearGradient></defs>
+      <circle cx="20" cy="20" r="14" fill="none" stroke="url(#qx-ring)" strokeWidth="6" strokeDasharray="76 12" transform="rotate(40 20 20)" />
+      <circle cx="31" cy="31" r="4" fill="#ef4444" />
+    </svg>
+  </div>
+)
+
 const Avatar: React.FC<{ size: number }> = ({ size }) => (
   <div style={{ flex: 'none', width: size, height: size, borderRadius: '50%', background: `linear-gradient(145deg, #a78bfa, ${F.purple} 55%, #6d28d9)`, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
     <svg width={size * 0.56} height={size * 0.56} viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth={1.9} strokeLinecap="round" strokeLinejoin="round">
@@ -214,7 +252,7 @@ const Avatar: React.FC<{ size: number }> = ({ size }) => (
 )
 
 /** The phone: Smart Incubation's chat, the steps played in order. */
-const Phone: React.FC<{ chat: Chat; speechFrames: number }> = ({ chat, speechFrames }) => {
+export const Phone: React.FC<{ chat: Chat; speechFrames: number }> = ({ chat, speechFrames }) => {
   const frame = useCurrentFrame()
   const span = useSpan(speechFrames)
   const { steps, clock } = CHATS[chat]
@@ -242,9 +280,9 @@ const Phone: React.FC<{ chat: Chat; speechFrames: number }> = ({ chat, speechFra
           </div>
           <div style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '8px 16px 12px' }}>
             <svg width={22} height={22} viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth={2.4} strokeLinecap="round"><path d="M15 5l-7 7 7 7" /></svg>
-            <Avatar size={44} />
+            {CHATS[chat].avatar === 'qx' ? <QxAvatar size={44} /> : <Avatar size={44} />}
             <div style={{ flex: 1 }}>
-              <div style={{ fontSize: 20, fontWeight: 700 }}>Smart Incubation</div>
+              <div style={{ fontSize: 20, fontWeight: 700 }}>{CHATS[chat].title ?? 'Smart Incubation'}</div>
               <div style={{ fontSize: 14.5, opacity: 0.85 }}>online</div>
             </div>
           </div>

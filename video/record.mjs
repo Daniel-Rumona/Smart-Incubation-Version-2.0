@@ -1071,7 +1071,7 @@ Object.assign(SHOTS, PITCH_SHOTS)
 // ---------------------------------------------------------------------------------------------------------------
 // "Foundations", the Zimbabwe film (src/foundations): the Nhimbe Enterprise Hub demo incubator in the light theme,
 // narrated from public/voiceover/foundations. Reseed (SEED_FOR_VIDEO=1 node scripts/seed-emulators.mjs --reset), then:
-//   THEME=light node record.mjs f-assess f-plan f-assign f-consultant f-evidence f-compliance f-measure f-training f-monitor f-report f-director f-funder f-apply f-optin
+//   THEME=light node record.mjs f-assess f-plan f-assign f-consultant f-evidence f-compliance f-measure f-training f-monitor f-report f-director f-funder f-twin f-currency f-apply f-optin (and f-qx, signed in to Qx-Core with QX_EMAIL and QX_PASSWORD)
 // In that order: accepting the application (f-apply) adds a draft plan the assessment list opens on, and f-optin
 // reopens Rutendo's first-sign-in Welcome page (her account is put back afterwards).
 
@@ -1331,8 +1331,244 @@ const FOUNDATIONS_SHOTS = {
       await d.click(button(page, 'Turn on WhatsApp updates'), 2200)
     },
   },
+  // Qx-Core, where the owner keeps her books by chatting, from its own Start here page: no amounts and no customer
+  // names on camera (the menu, which lists recent activity, is collapsed first). Signs in with QX_EMAIL / QX_PASSWORD,
+  // never printed. It only looks: nothing is typed or confirmed.
+  'f-qx': {
+    voice: 'foundations/books',
+    url: 'https://qxa.quantilytix.co.za',
+    ready: 'Start here',
+    login: SHOTS.qx.login,
+    prepare: async (page) => {
+      for (const label of ['Got it, thanks', 'Remind me later']) {
+        const dismiss = page.getByText(label).first()
+        if (await dismiss.isVisible().catch(() => false)) { await dismiss.click().catch(() => {}); await wait(1200) }
+      }
+      await page.mouse.click(48, 48)
+      await wait(1500)
+      if (!(await page.getByText('What everything is for').first().isVisible().catch(() => false))) {
+        await page.mouse.click(48, 512)
+        await wait(3000)
+      }
+      // Its advisory (which names customers) and its risk alert pop up every few seconds, both in the same full-screen
+      // overlay: hidden for the length of the shot (nothing in them is clicked or confirmed).
+      await page.addStyleTag({ content: '.qx-app-frame > div.fixed.inset-0.z-\\[9999\\] { display: none !important; }' })
+      await page.mouse.move(1500, 900)
+      await wait(1000)
+    },
+    act: async (page, d) => {
+      await d.wait(800)
+      await d.hover(text(page, 'Tell Qx in chat'), 1100)
+      await d.hover(text(page, 'Record a voice note'), 1100)
+      await d.hover(text(page, 'Ask in your own words'), 1300)
+      await d.hover(text(page, 'Nothing happens without you'), 1300)
+      await d.hover(text(page, 'Show it, or say it'), 1300)
+      await d.wait(1500)
+    },
+  },
+  // Nzungu Foods' digital twin, as the incubator sees it: her history plays back, then the plan ahead.
+  'f-twin': {
+    as: 'neh-operations',
+    programme: NZUNGU_GROWTH,
+    voice: 'foundations/twin',
+    url: '/operations/participants/digital-twin/neh-sme?demo=video',
+    ready: 'Ask the twin',
+    act: async (page, d) => {
+      await d.wait(2500)
+      await d.hover(text(page, 'NEEDS ATTENTION TODAY', { exact: false }), 2500)
+      await d.hover(page.locator('.dt-play').first(), 3500)
+      await d.click(text(page, 'Ask the twin'), 1200)
+      await d.type(page.locator('#dt-ask'), "What's the fastest way to be funding-ready?", { delay: 45 })
+      await d.click(page.getByRole('button', { name: 'Fastest way to be funding-ready?' }), 5500)
+      await d.click(page.locator('.dt-close'), 1000)
+      await d.wait(7000)
+    },
+  },
+  // The currency choice, shown without being said: the director picks how amounts are shown. Nothing is saved, so
+  // the figures in the other shots stay in US dollars (a switch relabels amounts; it does not convert them).
+  'f-currency': {
+    as: 'neh-director',
+    scale: 1.5,
+    voice: 'foundations/measure',
+    url: '/director/settings?demo=video',
+    ready: 'Country and currency',
+    prepare: async (page) => {
+      await page.getByText('Country and currency', { exact: true }).first().evaluate((node) => node.scrollIntoView({ block: 'center' }))
+      await wait(600)
+    },
+    act: async (page, d) => {
+      const row = page.locator('.settings-row', { hasText: 'How amounts are shown across the app' }).first()
+      await d.hover(row, 900)
+      await d.click(row.getByText('Change', { exact: true }), 1200)
+      await d.click(modal(page).locator('.ant-select').first(), 1000)
+      await d.hover(option(page, 'Zimbabwe Gold (ZiG)'), 900)
+      await d.hover(option(page, 'South African rand (R)'), 900)
+      await d.hover(option(page, 'Zimbabwe Gold (ZiG)'), 600)
+      await d.click(option(page, 'Zimbabwe Gold (ZiG)'), 2500)
+    },
+  },
 }
 Object.assign(SHOTS, FOUNDATIONS_SHOTS)
+
+// ---------------------------------------------------------------------------------------------------------------
+// The four-minute film (src/film/script.ts). Qx-Core is the live product, signed in with QX_EMAIL / QX_PASSWORD
+// (never printed); for the film the account is shown as Rutendo's: a filter in the page relabels the owner's name, the
+// business and rand as US dollars (`scale` shrinks the account's figures to a small business's), on the page and on
+// the twin's canvas chart. Its pop-ups are hidden and its menu, which lists recent activity, is collapsed.
+
+const relabelForRutendo = ({ scale }) => {
+  const NAMES = [[/Helper Zhou/g, 'Rutendo Gumbo'], [/\bHelper\b/g, 'Rutendo'], [/Quantilytix/g, 'Nzungu Foods'], [/QUANTILYTIX/g, 'NZUNGU FOODS'], [/Stage 6/g, 'Power cuts']]
+  const MONEY = /(^|[^A-Za-z0-9])([−-]\s?)?R\s?(\d{1,3}(?:[ \u00a0\u202f]\d{3})+|\d+)(?:,(\d{1,2}))?([kK])?(?![A-Za-z0-9])/g
+  const group = (value, decimals) => value.toLocaleString('en-US', { minimumFractionDigits: decimals, maximumFractionDigits: decimals })
+  const dollars = (whole, cents, thousands) => {
+    let value = Number(whole.replace(/[ \u00a0\u202f]/g, '') + (cents ? `.${cents}` : '')) * (thousands ? 1000 : 1) / scale
+    if (thousands) return value >= 1000 ? `${group(value / 1000, value >= 10000 ? 0 : 1)}k` : group(Math.round(value), 0)
+    return cents !== undefined && scale === 1 ? group(value, 2) : group(Math.round(value), 0)
+  }
+  const fix = (text) => {
+    if (!text) return text
+    if (text.trim() === 'HZ') return text.replace('HZ', 'RG')
+    let out = text
+    for (const [pattern, to] of NAMES) out = out.replace(pattern, to)
+    return out.replace(MONEY, (_, before, sign, whole, cents, thousands) => `${before}${sign ? sign.trim() : ''}$${dollars(whole, cents, thousands)}`)
+  }
+  const fixNode = (node) => { const next = fix(node.nodeValue); if (next !== node.nodeValue) node.nodeValue = next }
+  const walk = (root) => {
+    if (root.nodeType === 3) return fixNode(root)
+    const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT)
+    for (let node = walker.nextNode(); node; node = walker.nextNode()) fixNode(node)
+  }
+  for (const name of ['fillText', 'strokeText', 'measureText']) {
+    const original = CanvasRenderingContext2D.prototype[name]
+    CanvasRenderingContext2D.prototype[name] = function (value, ...rest) { return original.call(this, typeof value === 'string' ? fix(value) : value, ...rest) }
+  }
+  const start = () => {
+    const style = document.createElement('style')
+    style.textContent = '.qx-app-frame > div.fixed.inset-0.z-\\[9999\\] { display: none !important; }'
+    document.head.appendChild(style)
+    walk(document.body)
+    new MutationObserver((changes) => {
+      for (const change of changes) {
+        if (change.type === 'characterData') fixNode(change.target)
+        else change.addedNodes.forEach((node) => (node.nodeType === 1 || node.nodeType === 3) && walk(node))
+      }
+    }).observe(document.body, { subtree: true, childList: true, characterData: true })
+  }
+  if (document.body) start()
+  else document.addEventListener('DOMContentLoaded', start)
+}
+
+const qxShot = ({ scale = 1, open, ...shot }) => ({
+  url: 'https://qxa.quantilytix.co.za',
+  ready: 'Business Health',
+  login: async (page) => {
+    await page.addInitScript(relabelForRutendo, { scale })
+    await SHOTS.qx.login(page)
+  },
+  prepare: async (page) => {
+    await page.mouse.click(48, 48) // collapse the menu
+    await wait(1500)
+    await open(page)
+    await page.mouse.move(1500, 950)
+    await wait(1000)
+  },
+  ...shot,
+})
+
+const FILM_SHOTS = {
+  'q-pos': qxShot({
+    voice: 'film/qx-pos',
+    open: async (page) => {
+      await page.mouse.click(48, 248) // POS
+      await page.getByText('POS Workspace').first().waitFor({ timeout: 30_000 })
+      await wait(2500)
+      await page.locator('input[placeholder*="Search" i]').first().fill('Peanut')
+      await page.getByRole('button', { name: 'Search' }).first().click().catch(() => {})
+      await page.getByText('Smooth Peanut Butter 375g jar').first().waitFor({ timeout: 20_000 })
+      await wait(1500)
+    },
+    act: async (page, d) => {
+      await d.wait(600)
+      const smooth = page.getByText('Smooth Peanut Butter 375g jar').first()
+      await d.click(smooth, 700)
+      await d.click(smooth, 700)
+      await d.click(page.getByText('Crunchy Peanut Butter 375g jar').first(), 1200)
+      const paid = page.getByText(/^Amount paid$/i).first().locator('xpath=following::input[1]')
+      if (await d.click(paid, 300)) { await page.keyboard.press('Control+A'); await page.keyboard.insertText('10.50') }
+      await d.wait(900)
+      await d.scroll(500, { x: 1440, y: 800, ms: 1400 })
+      const pay = page.getByRole('button', { name: 'Post Sale' }).first()
+      await d.click(pay, 5000)
+    },
+  }),
+  'q-chat': qxShot({
+    voice: 'film/qx-chat',
+    open: async (page) => {
+      await page.mouse.click(48, 104) // New chat
+      await wait(3500)
+    },
+    act: async (page, d) => {
+      await d.wait(600)
+      const box = page.locator('textarea, input[placeholder]').last()
+      await d.click(box, 300)
+      await page.keyboard.type('Add a product: Peanut Butter 1kg tub, selling price $8, cost price $4.20, 40 in stock', { delay: 38 })
+      await page.keyboard.press('Enter')
+      const save = page.getByText('Confirm & Save', { exact: false }).last()
+      await save.waitFor({ timeout: 90_000 }).catch(() => console.warn('  no product card'))
+      await d.wait(1200)
+      await d.hover(page.locator('input[value*="Peanut Butter 1kg"]').first(), 900)
+      for (const select of await page.locator('select').all()) {
+        const options = await select.locator('option').allTextContents()
+        if (options.includes('Food & Beverage')) await select.selectOption({ label: 'Food & Beverage' })
+        if (options.includes('Stock I already had')) await select.selectOption({ label: 'Stock I already had' })
+      }
+      await d.wait(700)
+      await d.click(save, 300)
+      await page.getByText('Product Created').last().waitFor({ timeout: 60_000 }).catch(() => console.warn('  product not confirmed'))
+      await d.wait(1800)
+      await d.click(box, 300)
+      await page.keyboard.type('Show my income statement for this month', { delay: 38 })
+      await page.keyboard.press('Enter')
+      await page.getByText('Profit for the period').last().waitFor({ timeout: 90_000 }).catch(() => console.warn('  no statement'))
+      await d.wait(1500)
+      await d.scroll(420, { x: 1100, y: 600, ms: 2200 })
+      await d.wait(3000)
+    },
+  }),
+  'q-twin': qxShot({
+    voice: 'film/qx-twin',
+    scale: 40,
+    open: async (page) => {
+      await page.mouse.click(48, 336) // Business Health
+      await page.getByText('1,000 Futures', { exact: true }).first().waitFor({ timeout: 30_000 })
+      await wait(2000)
+      await page.getByText('1,000 Futures', { exact: true }).first().click()
+      await page.getByText('Run the futures', { exact: true }).first().waitFor({ timeout: 30_000 })
+      await wait(2500)
+    },
+    act: async (page, d) => {
+      await d.wait(800)
+      await d.click(page.getByText('Run the futures', { exact: true }).first(), 8500)
+      await d.click(page.getByRole('button', { name: /Kitchen fire/ }).first(), 7500)
+      await d.click(page.getByRole('button', { name: /Find the way out/ }).first(), 9000)
+    },
+  }),
+  // Tatenda asks the incubation agent in plain words; it prepares the assignment and he confirms it.
+  'f-agentic': {
+    as: 'neh-operations',
+    voice: 'film/agentic',
+    programme: NZUNGU_GROWTH,
+    url: '/operations',
+    ready: 'Pending decisions',
+    before: clearAgentChat,
+    act: async (page, d) => {
+      await d.wait(1200)
+      await agentTurn(page, d, 'Assign Farai Ncube to Nzungu Foods for Bookkeeping Systems Setup, due 31 January', ['Yes, go ahead', 'No first appointment for now. Go ahead.'])
+      await d.wait(3500)
+    },
+  },
+}
+Object.assign(SHOTS, FILM_SHOTS)
 
 // ---------------------------------------------------------------------------------------------------------------
 

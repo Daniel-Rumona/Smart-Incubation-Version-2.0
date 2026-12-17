@@ -3,6 +3,7 @@ import { calculatePitchMetadata, Pitch } from './pitch/Pitch'
 import { calculateShowcaseMetadata, Showcase } from './Showcase'
 import { FPS, HEIGHT, WIDTH } from './theme'
 import { calculateFoundationsMetadata, Foundations } from './foundations/Foundations'
+import { calculateFilmMetadata, Film } from './film/Film'
 
 export const RemotionRoot: React.FC = () => (
   <>
@@ -42,5 +43,16 @@ export const RemotionRoot: React.FC = () => (
       calculateMetadata={calculateFoundationsMetadata}
     />
   ))}
+  <Composition
+    id="Film"
+    component={Film}
+    width={WIDTH}
+    height={HEIGHT}
+    fps={FPS}
+    // Replaced by calculateFilmMetadata: the narration plus air, four minutes at most.
+    durationInFrames={FPS * 60 * 4}
+    defaultProps={{ speech: {} }}
+    calculateMetadata={calculateFilmMetadata}
+  />
   </>
 )

@@ -75,7 +75,7 @@ const BEDS = {
   build: [['build-1', 0.08], ['build-2', 0.1], ['build-3', 0.065]],
   finale: [['finale-1', 0.091], ['finale-2', 0.12]],
 } as const
-type Mood = keyof typeof BEDS
+export type Mood = keyof typeof BEDS
 // The first scene of each act, and the music it starts.
 const ACTS: [string, Mood][] = [['foundation', 'open'], ['notebook', 'problem'], ['reveal', 'build'], ['after', 'finale']]
 
@@ -88,8 +88,8 @@ const Bed: React.FC<{ name: string; gain: number; length: number; fadeIn: boolea
   />
 )
 
-const Music: React.FC<{ starts: Record<string, number>; total: number }> = ({ starts, total }) => {
-  const acts = ACTS.filter(([id]) => starts[id] !== undefined).map(([id, mood], index, list) => ({
+export const Music: React.FC<{ starts: Record<string, number>; total: number; acts?: [string, Mood][] }> = ({ starts, total, acts: cues = ACTS }) => {
+  const acts = cues.filter(([id]) => starts[id] !== undefined).map(([id, mood], index, list) => ({
     mood, from: starts[id], to: index === list.length - 1 ? total : starts[list[index + 1][0]] + CROSSFADE,
   }))
   const pieces: { key: string; name: string; gain: number; from: number; length: number }[] = []
