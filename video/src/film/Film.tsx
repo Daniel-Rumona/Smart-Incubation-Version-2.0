@@ -6,7 +6,7 @@ import { Fragment } from 'react'
 import { CalculateMetadataFunction, Sequence, staticFile } from 'remotion'
 import { Music, type Mood } from '../foundations/Foundations'
 import { FPS, LEAD_IN_FRAMES, TAIL_FRAMES } from '../theme'
-import { CloseScene, LEAD_FRAMES, PhoneScene, ScreenScene, StatScene, StoryScene, TitleScene } from './FilmScenes'
+import { CloseScene, DoorsScene, LEAD_FRAMES, PhoneScene, ScreenScene, StatScene, StoryScene, TitleScene } from './FilmScenes'
 import { SCENES, type Scene } from './script'
 
 // "Foundations", four minutes at most. Each scene lasts as long as its narration plus a little air: more where
@@ -17,7 +17,7 @@ export type FilmProps = { speech: Record<string, number> }
 const TRANSITION = 15
 const LIMIT = 4 * 60 * FPS
 
-const HOLD: Record<Scene['kind'], number> = { story: 8, stat: 24, title: 18, screen: 4, phone: 40, close: 150 }
+const HOLD: Record<Scene['kind'], number> = { story: 8, stat: 24, title: 18, doors: 30, screen: 4, phone: 40, close: 150 }
 
 const voiceUrl = (id: string) => staticFile(`voiceover/film/${id}.mp3`)
 const seconds = (url: string) => new Input({ formats: ALL_FORMATS, source: new UrlSource(url) }).computeDuration().catch(() => null)
@@ -47,6 +47,7 @@ const render = (scene: Scene, speechFrames: number) => {
     case 'story': return <StoryScene scene={scene} speechFrames={speechFrames} />
     case 'stat': return <StatScene scene={scene} speechFrames={speechFrames} />
     case 'title': return <TitleScene scene={scene} speechFrames={speechFrames} />
+    case 'doors': return <DoorsScene scene={scene} speechFrames={speechFrames} />
     case 'screen': return <ScreenScene scene={scene} speechFrames={speechFrames} />
     case 'phone': return <PhoneScene scene={scene} speechFrames={speechFrames} />
     case 'close': return <CloseScene scene={scene} speechFrames={speechFrames} />

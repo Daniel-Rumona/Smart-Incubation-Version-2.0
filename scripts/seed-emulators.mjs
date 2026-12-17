@@ -27,6 +27,7 @@ import { seedCompaniesAndLibrary } from './seed-emulators-companies.mjs'
 import { seedSurveys } from './seed-emulators-surveys.mjs'
 import { seedTrainingOnly } from './seed-emulators-training-only.mjs'
 import { seedProspects } from './seed-emulators-prospects.mjs'
+import { seedMarketplace } from './seed-emulators-marketplace.mjs'
 
 const LIVE_PROJECT = 'smart-incubation-71f96'
 const liveArg = process.argv.indexOf('--live')
@@ -634,10 +635,14 @@ const incubators = await seedIncubators({ db, Timestamp, FieldValue, seedPerson,
 const prospects = LIVE ? null : await seedProspects({ db, keletsoUid })
 if (prospects) console.log(`Prospects: ${prospects.records} records. Public sign-up forms: ${prospects.links.incubation} and ${prospects.links.training}`)
 
+// The marketplace: an independent SME, consultants and AI agents in the platform owner's workspace (emulators only).
+const marketplace = LIVE ? null : await seedMarketplace({ db, FieldValue, seedPerson, ownerName: FOR_VIDEO ? 'Dot Analytix' : 'Quantilytix' })
+
 const signIns = [
     ...accounts.map((account) => ({ email: account.email, role: account.role, note: account.note })),
     ...learners.filter((item) => item.uid).map((item) => ({ email: item.email, role: 'learner', note: `${TNS_NAME}: ${item.name}, ${item.classId === 'tns-class-done' ? 'finished class (has a certificate)' : 'running class'}` })),
     ...esg.signIns,
+    ...(marketplace?.signIns ?? []),
     ...companies.people.map((person) => (person.orgRole === 'funder'
         ? { email: person.email, role: 'funder', note: `${TNS_NAME}: Mining Skills Fund (sees only what it funded)` }
         : { email: person.email, role: 'clientorg', note: `Kgalagadi Mining (Pty) Ltd ${person.orgRole}: ${person.name}` })),

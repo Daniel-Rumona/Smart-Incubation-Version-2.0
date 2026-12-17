@@ -68,7 +68,7 @@ export const Subtitles: React.FC<{ narration: string; speechFrames: number; onPh
 
 // ---- Tag and chips ------------------------------------------------------------------------------------------------
 
-export const Tag: React.FC<{ text: string; onPhoto: boolean }> = ({ text, onPhoto }) => (
+export const Tag: React.FC<{ text: string; onPhoto: boolean; ai?: boolean }> = ({ text, onPhoto, ai }) => (
   <div
     style={{
       position: 'absolute', left: 60, top: 46, display: 'flex', alignItems: 'center', gap: 12, padding: '10px 18px', borderRadius: 999,
@@ -79,7 +79,12 @@ export const Tag: React.FC<{ text: string; onPhoto: boolean }> = ({ text, onPhot
   >
     <span style={{ width: 12, height: 12, borderRadius: '50%', background: K.green }} />
     {text}
+    {ai && <AiBadge />}
   </div>
+)
+
+const AiBadge: React.FC<{ size?: number }> = ({ size = 18 }) => (
+  <span style={{ background: K.yellow, color: K.ink, borderRadius: 6, padding: '2px 9px', fontSize: size, fontWeight: 800, letterSpacing: 1 }}>AI</span>
 )
 
 const Chips: React.FC<{ chip?: string; name?: string }> = ({ chip, name }) => {
@@ -138,7 +143,7 @@ export const StoryScene: React.FC<{ scene: Story; speechFrames: number }> = ({ s
   return (
     <AbsoluteFill style={{ fontFamily }}>
       <Photos shots={scene.shots} duration={durationInFrames} />
-      <Tag text={scene.tag} onPhoto />
+      <Tag text={scene.tag} onPhoto ai={scene.ai} />
       <Chips chip={scene.chip} name={scene.name} />
       <Subtitles narration={scene.narration} speechFrames={speechFrames} onPhoto />
     </AbsoluteFill>
@@ -183,7 +188,7 @@ const MIN_RATE = 0.6
 const MAX_RATE = 2
 
 const zoomAt = (clip: Clip, frame: number, length: number) =>
-  clip.zoom ? 1 + (clip.zoom.scale - 1) * arrive(frame, Math.round(length * 0.15), Math.round(length * 0.3)) : 1
+  clip.zoom ? (clip.zoom.held ? clip.zoom.scale : 1 + (clip.zoom.scale - 1) * arrive(frame, Math.round(length * 0.15), Math.round(length * 0.3))) : 1
 
 const Box: React.FC<{ callout: Callout; clip: Clip; length: number }> = ({ callout, clip, length }) => {
   const frame = useCurrentFrame()
@@ -198,7 +203,7 @@ const Box: React.FC<{ callout: Callout; clip: Clip; length: number }> = ({ callo
   const y = (oy + (callout.y - oy) * z) * PANEL.height
   const w = callout.w * z * PANEL.width
   const h = callout.h * z * PANEL.height
-  const above = y > 60
+  const above = !callout.below && y > 60
   return (
     <div style={{ position: 'absolute', left: x, top: y, width: w, height: h, opacity: show, scale: String(0.94 + 0.06 * show) }}>
       <div style={{ position: 'absolute', inset: -6, border: `5px solid ${K.green}`, borderRadius: 12, boxShadow: '0 0 0 3px rgba(255,255,255,0.7)' }} />
@@ -264,7 +269,7 @@ export const ScreenScene: React.FC<{ scene: ScreenS; speechFrames: number }> = (
   const lead = scene.lead ? LEAD_FRAMES : 0
   const page = (
     <AbsoluteFill style={{ background: K.cream, fontFamily }}>
-      <Tag text={scene.tag} onPhoto={false} />
+      <Tag text={scene.tag} onPhoto={false} ai={scene.ai} />
       <div style={{ position: 'absolute', ...PANEL, borderRadius: 16, boxShadow: '0 30px 80px -30px rgba(22,19,15,0.45), 0 0 0 1px rgba(22,19,15,0.08)', ...rise(frame - lead, 0, 40) }}>
         <Clips clips={scene.clips} />
       </div>
@@ -275,7 +280,7 @@ export const ScreenScene: React.FC<{ scene: ScreenS; speechFrames: number }> = (
     <AbsoluteFill>
       {scene.lead ? (
         <>
-          <Sequence durationInFrames={lead + 14} layout="absolute-fill"><Photo shot={scene.lead} duration={lead + 14} /><Tag text={scene.tag} onPhoto /></Sequence>
+          <Sequence durationInFrames={lead + 14} layout="absolute-fill"><Photo shot={scene.lead} duration={lead + 14} /><Tag text={scene.tag} onPhoto ai={scene.ai} /></Sequence>
           <Sequence from={lead} durationInFrames={durationInFrames - lead} layout="absolute-fill"><FadeIn on length={14}>{page}</FadeIn></Sequence>
         </>
       ) : page}
@@ -289,7 +294,7 @@ export const ScreenScene: React.FC<{ scene: ScreenS; speechFrames: number }> = (
 type PhoneS = Extract<Scene, { kind: 'phone' }>
 export const PhoneScene: React.FC<{ scene: PhoneS; speechFrames: number }> = ({ scene, speechFrames }) => (
   <AbsoluteFill style={{ background: K.cream, fontFamily }}>
-    <Tag text={scene.tag} onPhoto={false} />
+    <Tag text={scene.tag} onPhoto={false} ai={scene.ai} />
     <div style={{ position: 'absolute', left: 430, top: 64, scale: '0.84', transformOrigin: 'top left' }}>
       <Phone chat={scene.chat} speechFrames={speechFrames} />
     </div>
@@ -338,6 +343,61 @@ export const TitleScene: React.FC<{ scene: TitleS; speechFrames: number }> = ({ 
         <div style={{ marginTop: 34, fontSize: 40, fontWeight: 500, color: 'rgba(245,239,228,0.78)', ...rise(frame, 26) }}>{scene.line}</div>
       </div>
       <Subtitles narration={scene.narration} speechFrames={speechFrames} onPhoto />
+    </AbsoluteFill>
+  )
+}
+
+// ---- Three ways in -----------------------------------------------------------------------------------------------
+
+const DoorIcon: React.FC<{ index: number }> = ({ index }) => (
+  <svg width={64} height={64} viewBox="0 0 64 64" fill="none">
+    {index === 0 && (
+      // Bricks: a programme builds the business course by course.
+      <g fill={K.green}>
+        <rect x="6" y="40" width="24" height="14" rx="2" /><rect x="34" y="40" width="24" height="14" rx="2" />
+        <rect x="18" y="24" width="24" height="14" rx="2" opacity="0.8" /><rect x="26" y="8" width="12" height="14" rx="2" opacity="0.6" />
+      </g>
+    )}
+    {index === 1 && (
+      // A person: an expert of your choosing.
+      <g fill={K.green}><circle cx="32" cy="20" r="11" /><path d="M10 56c0-12.2 9.8-20 22-20s22 7.8 22 20z" /></g>
+    )}
+    {index === 2 && (
+      // A spark: an AI agent.
+      <g fill={K.green}><path d="M30 6c2 12 6 18 22 22-16 4-20 10-22 22-2-12-6-18-22-22 16-4 20-10 22-22z" /><circle cx="52" cy="50" r="5" opacity="0.7" /></g>
+    )}
+  </svg>
+)
+
+type DoorsS = Extract<Scene, { kind: 'doors' }>
+export const DoorsScene: React.FC<{ scene: DoorsS; speechFrames: number }> = ({ scene, speechFrames }) => {
+  const frame = useCurrentFrame()
+  const shares = [0.34, 0.52, 0.7]
+  return (
+    <AbsoluteFill style={{ background: K.cream, fontFamily }}>
+      <Tag text={scene.tag} onPhoto={false} />
+      <div style={{ position: 'absolute', left: 0, right: 0, top: 150, textAlign: 'center', fontSize: 76, fontWeight: 800, letterSpacing: -2, color: K.ink, ...rise(frame, 4, 30) }}>
+        <Marked text={scene.title} start={18} />
+      </div>
+      <div style={{ position: 'absolute', left: 0, right: 0, top: 330, display: 'flex', justifyContent: 'center', gap: 48 }}>
+        {scene.doors.map((door, index) => {
+          const start = LEAD_IN_FRAMES + Math.round(speechFrames * shares[index])
+          return (
+            <div key={door.title} style={{ width: 500, height: 420, borderRadius: 24, background: K.white, boxShadow: '0 30px 70px -34px rgba(22,19,15,0.45)', padding: '40px 40px', display: 'flex', flexDirection: 'column', gap: 18, position: 'relative', ...rise(frame, start, 50) }}>
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                <DoorIcon index={index} />
+                <span style={{ width: 52, height: 52, borderRadius: '50%', border: `3px solid ${K.green}`, color: K.greenDark, fontSize: 26, fontWeight: 800, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>{index + 1}</span>
+              </div>
+              <div style={{ marginTop: 10, fontSize: 46, fontWeight: 800, lineHeight: 1.05, letterSpacing: -1, color: K.ink, display: 'flex', alignItems: 'center', gap: 14 }}>
+                {door.title}{door.ai && <AiBadge size={24} />}
+              </div>
+              <div style={{ fontSize: 28, lineHeight: 1.35, color: K.muted }}>{door.line}</div>
+              {door.who && <div style={{ position: 'absolute', left: 40, bottom: 36, background: K.yellow, color: K.ink, fontSize: 24, fontWeight: 800, padding: '6px 14px', borderRadius: 6 }}>{door.who}</div>}
+            </div>
+          )
+        })}
+      </div>
+      <Subtitles narration={scene.narration} speechFrames={speechFrames} onPhoto={false} />
     </AbsoluteFill>
   )
 }

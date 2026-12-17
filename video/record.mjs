@@ -48,6 +48,9 @@ const ACCOUNTS = {
   'neh-sme': 'sme@nhimbe-hub.test',
   'neh-director': 'director@nhimbe-hub.test',
   'neh-funder': 'funder@nhimbe-hub.test',
+  // The marketplace (scripts/seed-emulators-marketplace.mjs): Ronald, an independent SME, and Chiedza, a consultant.
+  ronald: 'ronald@sibanda-solar.test',
+  chiedza: 'chiedza@consult.test',
 }
 
 const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms))
@@ -1570,6 +1573,64 @@ const FILM_SHOTS = {
 }
 Object.assign(SHOTS, FILM_SHOTS)
 
+// The marketplace door (four-minute film): Ronald, not in any programme, asks for help in his own words; the AI
+// suggests steps and the people and agents who fit; he requests Chiedza, accepts her plan, and works with the
+// Business Plan Agent. Order: seed (npm run emulators:seed with SEED_FOR_VIDEO=1), r-find, then
+// node scripts/stage-marketplace-plan.mjs (Chiedza's plan), then r-accept and r-agent.
+const WORKSPACE = { 'smart-incubation:shell-mode': 'workspace' }
+const RONALD_SHOTS = {
+  'r-find': {
+    as: 'ronald',
+    session: WORKSPACE,
+    voice: 'film/expert',
+    url: '/applicant/marketplace',
+    ready: 'What does your business need help with?',
+    act: async (page, d) => {
+      await d.wait(600)
+      await d.type(page.locator('textarea').first(), 'We win small home jobs but lose the bigger commercial ones. Our quotes are guesswork, and I need a loan for a second truck.', { delay: 26, pause: 400 })
+      await d.click(page.getByRole('button', { name: /Find support for me/i }), 300)
+      await page.getByText('Recommended support').first().waitFor({ timeout: 120_000 }).catch(() => console.warn('  no recommendations'))
+      await d.wait(2600)
+      const chiedza = page.getByText('Chiedza Moyo').first()
+      await d.hover(chiedza, 1400)
+      await d.click(chiedza.locator('xpath=ancestor::*[.//button[contains(., "Request support")]][1]//button[contains(., "Request support")]').first(), 2200)
+      await d.click(page.getByRole('button', { name: 'Send request' }).last(), 3500)
+    },
+  },
+  'r-accept': {
+    as: 'ronald',
+    session: WORKSPACE,
+    voice: 'film/expert',
+    url: '/applicant/marketplace',
+    ready: 'Find business support',
+    act: async (page, d) => {
+      await d.wait(600)
+      await d.click(page.getByRole('button', { name: /My requests/ }), 1800)
+      await d.click(page.getByText('Chiedza Moyo').last(), 2400)
+      await d.click(page.getByRole('button', { name: 'Accept plan' }).last(), 1400)
+      await d.click(page.locator('.ant-modal-confirm-btns').getByRole('button', { name: 'Accept plan' }).last(), 4000)
+    },
+  },
+  'r-agent': {
+    as: 'ronald',
+    session: WORKSPACE,
+    voice: 'film/agent',
+    url: '/incubatee/business-plan?assignmentId=qtx-ronald-bizplan',
+    ready: 'one question at a time',
+    act: async (page, d) => {
+      await d.wait(900)
+      const box = page.getByPlaceholder(/document agent/i).or(page.locator('textarea').last()).first()
+      await d.type(box, 'Grow from home systems to commercial installs for shops and clinics in the Midlands, with a second truck.', { delay: 26, pause: 300 })
+      await page.keyboard.press('Enter')
+      await d.wait(15000)
+      await d.type(box, 'Shops, clinics and schools around Gweru that lose money in every power cut.', { delay: 26, pause: 300 })
+      await page.keyboard.press('Enter')
+      await d.wait(15000)
+    },
+  },
+}
+Object.assign(SHOTS, RONALD_SHOTS)
+
 // ---------------------------------------------------------------------------------------------------------------
 
 const signIn = async (page, email) => {
@@ -1595,6 +1656,8 @@ const recordShot = async (browser, name) => {
     localStorage.setItem('smartv2.activeProgramId', programme)
     localStorage.setItem('smartv2.themeMode', theme)
   }, { theme: THEME, programme: shot.programme ?? 'all' })
+  // `session` presets sessionStorage, e.g. to open in the workspace rather than over the Agentic home.
+  if (shot.session) await context.addInitScript((entries) => { for (const [key, value] of Object.entries(entries)) sessionStorage.setItem(key, value) }, shot.session)
   await context.addInitScript(CURSOR_SCRIPT)
   const page = await context.newPage()
   try {
