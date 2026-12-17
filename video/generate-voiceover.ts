@@ -30,7 +30,7 @@ const args = process.argv.slice(2)
 const force = args.includes('--force')
 const pitch = args.includes('--pitch')
 const film = args.includes('--film')
-// The four-minute film is read by the same voice, at the same pace, as the longer Foundations cuts.
+// The four-minute film is read by the same voice as the longer Foundations cuts, but livelier (below).
 const foundations = args.includes('--foundations') || film
 const only = args.filter((arg) => !arg.startsWith('--'))
 
@@ -43,12 +43,13 @@ const modelId = env.ELEVENLABS_MODEL_ID || 'eleven_multilingual_v2'
 
 const outDir = new URL(film ? './public/voiceover/film/' : foundations ? './public/voiceover/foundations/' : pitch ? './public/voiceover/pitch/' : './public/voiceover/', import.meta.url)
 mkdirSync(outDir, { recursive: true })
-// The walkthrough is read at a calm pace (0.9); the pitch at normal speed (1.0); the film a touch slower and warmer.
-const pace = foundations ? { speed: 0.95, style: 0.25, stability: 0.45 } : pitch ? { speed: 1.0, style: 0.3 } : { speed: 0.9, style: 0.2 }
+// The walkthrough is read at a calm pace (0.9); the pitch at normal speed (1.0); the longer cuts a touch slower and
+// warmer. The four-minute film is livelier: a little quicker, more expressive, with more lift from line to line.
+const pace = film ? { speed: 1.03, style: 0.55, stability: 0.32 } : foundations ? { speed: 0.95, style: 0.25, stability: 0.45 } : pitch ? { speed: 1.0, style: 0.3 } : { speed: 0.9, style: 0.2 }
 
 type Line = { id: string; text: string; before?: string; after?: string }
 const lines: Line[] = film
-  ? FILM.map((scene, index) => ({ id: scene.id, text: scene.narration, before: FILM[index - 1]?.narration, after: FILM[index + 1]?.narration }))
+  ? FILM.map((scene, index) => ({ id: scene.id, text: scene.say ?? scene.narration, before: FILM[index - 1]?.narration, after: FILM[index + 1]?.narration }))
   : foundations
   ? FOUNDATIONS.flatMap((scene, index) => {
       // The lines either side, so each clip keeps the flow of the film rather than starting cold.

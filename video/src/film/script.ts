@@ -1,7 +1,7 @@
 // "Foundations": the four-minute film for Zimbabwe, told the way the Qx Super Agent film is told: photoreal story
 // scenes with a place-and-time chip, the real products on a cream page with the one thing that matters boxed and
 // labelled, a short headline beside them, and subtitles burned in throughout.
-// Rutendo (Nzungu Foods, peanut butter, Msasa) and Ronald (solar installs, Gweru) are fictional. The story stills are
+// Rutendo (Nzungu Foods, peanut butter, Masasa) and Ronald (solar installs, Gweru) are fictional. The story stills are
 // made with Gemini (photoreal.mjs → public/photoreal); the screens are recordings of the real products (record.mjs):
 // Qx-Core (relabelled for Rutendo: name, business and US dollars), Smart Qx on WhatsApp (Ronald's chat, worded as the
 // bot words things), and Smart Incubation (the Zimbabwean demo incubator).
@@ -23,6 +23,8 @@ export type Scene = {
   /** The small tag at the top left: which product, or the film's name. */
   tag: string
   narration: string
+  /** What the voice reads, when it must differ from the subtitle (a place name spelled for its pronunciation). */
+  say?: string
 } & (
   | { kind: 'story'; shots: Shot[]; chip?: string; name?: string }
   | { kind: 'stat'; figures: { value: string; label: string }[]; source: string }
@@ -41,8 +43,10 @@ export const SCENES: Scene[] = [
     narration: 'In Zimbabwe, we build one brick at a time, as the money comes in. And always, foundation first.',
   },
   {
-    id: 'rutendo', tag: FILM, kind: 'story', chip: 'Msasa, Harare', name: 'Rutendo · Nzungu Foods', shots: [{ image: 's-rutendo-work', push: 'in' }],
-    narration: 'Rutendo makes peanut butter in Msasa. Orders arrive faster than she can fill them, and she has a plan: a second roaster, two more staff, and a place on supermarket shelves.',
+    id: 'rutendo', tag: FILM, kind: 'story', chip: 'Masasa, Harare', name: 'Rutendo · Nzungu Foods', shots: [{ image: 's-rutendo-work', push: 'in' }],
+    narration: 'Rutendo makes peanut butter in Masasa. Orders arrive faster than she can fill them, and she has a plan: a second roaster, two more staff, and a place on supermarket shelves.',
+    // Masasa is said "Marsasa" (Maa-sasa), not "Mee-sasa".
+    say: 'Rutendo makes peanut butter in Marsasa. Orders arrive faster than she can fill them, and she has a plan: a second roaster, two more staff, and a place on supermarket shelves.',
   },
   {
     id: 'ronald', tag: FILM, kind: 'story', chip: 'Gweru', name: 'Ronald · solar installer', shots: [{ image: 's-ronald-roof', push: 'left' }],
