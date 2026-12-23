@@ -1,5 +1,5 @@
-import { Alert, Button, Card, Col, DatePicker, Empty, Grid, Progress, Row, Tag, Typography } from 'antd'
-import { BankOutlined, CheckCircleOutlined, RightOutlined, TeamOutlined, UserOutlined, WarningOutlined } from '@ant-design/icons'
+import { Alert, Button, Card, Col, Empty, Progress, Row, Tag, Typography } from 'antd'
+import { BankOutlined, CheckCircleOutlined, RightOutlined, TeamOutlined, WarningOutlined } from '@ant-design/icons'
 import { useEffect, useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import type Highcharts from 'highcharts'
@@ -8,7 +8,8 @@ import { AdminKpiTile, AdminMiniBars, type AdminKpiTrend } from '@/components/ad
 import DashboardPage from '@/components/shared/DashboardPage'
 import { USER_ROLE_LABELS } from '@/config/roles'
 import { ThemedHighcharts } from '@/components/shared/ThemedHighcharts'
-import { FilterBar } from '@/components/shared/FilterBar'
+import { DateRangeFilter } from '@/components/shared/DateRangeFilter'
+import { TopbarSlot } from '@/components/shared/TopbarSlot'
 import { useActiveCompanyCode } from '@/hooks/useActiveCompanyCode'
 import { useFullIdentity } from '@/hooks/useFullIdentity'
 import { getAdminDashboardSummary, type AdminApplicationStatus, type AdminDashboardMonth, type AdminDashboardSummary } from '@/services/adminDashboardService'
@@ -21,7 +22,6 @@ const ACCENT_SOFT = 'rgba(109, 93, 251, .28)'
 const ACCENT_DEEP = '#4338ca'
 const ACCENT_LIGHT = '#a99ffc'
 const dateFormatter = new Intl.DateTimeFormat('en-ZA', { dateStyle: 'medium', timeStyle: 'short' })
-const { RangePicker } = DatePicker
 const previousRange = (range: [Dayjs, Dayjs]) => {
     const days = range[1].diff(range[0], 'day') + 1
     const end = range[0].subtract(1, 'day').endOf('day')
@@ -46,7 +46,6 @@ export const SystemAdminDashboardPage = () => {
     const { user } = useFullIdentity()
     const { t } = useLanguage()
     const navigate = useNavigate()
-    const isMobile = !Grid.useBreakpoint().md
     const [summary, setSummary] = useState<AdminDashboardSummary>()
     // The request the figures on screen came from; while it differs from the current one, the cards show loading.
     const [loadedKey, setLoadedKey] = useState<string>()
@@ -140,8 +139,6 @@ export const SystemAdminDashboardPage = () => {
     const acceptedShare = applicationTotal && statuses ? Math.round((statuses.accepted / applicationTotal) * 100) : 0
     const totalSessions = (summary?.dailySessions || []).reduce((total, day) => total + day.sessions, 0)
 
-    const rangePicker = <RangePicker value={dateRange} allowClear={false} onChange={(value) => value && setDateRange(value as [Dayjs, Dayjs])} />
-
     return (
         <DashboardPage className="dashboard-home-page admin-overview">
             <header className="admin-hero">
@@ -149,13 +146,9 @@ export const SystemAdminDashboardPage = () => {
                     <h2>{firstName ? t('Welcome back, {name}!', undefined, { name: firstName }) : t('admin.dashboard.title')}</h2>
                     <p>{t('admin.dashboard.subtitle')}</p>
                 </div>
-                <div className="admin-hero-actions">
-                    {!isMobile && rangePicker}
-                    <Button type="primary" shape="round" size="large" icon={<UserOutlined />} onClick={() => navigate('/admin/users')}>{t('Manage users')}</Button>
-                </div>
             </header>
+            <TopbarSlot><DateRangeFilter value={dateRange} onChange={setDateRange} /></TopbarSlot>
             {error && <Alert type="error" showIcon message={error} style={{ marginBottom: 16 }} />}
-            {isMobile && <FilterBar title={t('common.filters')} primary={rangePicker} />}
 
             <Row gutter={[16, 16]}>
                 <Col xs={24} sm={12} xl={6}><AdminKpiTile loading={loading} icon={<TeamOutlined />} label={t('admin.dashboard.users')} value={summary?.users || 0} trend={trend(summary?.users, summary?.previous.users)} visual={<MiniBars months={recentMonths} pick={(month) => month.totalUsers} />} /></Col>

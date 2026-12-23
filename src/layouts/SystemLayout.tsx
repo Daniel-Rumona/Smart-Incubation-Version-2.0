@@ -69,6 +69,7 @@ import FunderOrgAccountActions from '@/components/funders/FunderOrgAccountAction
 import { useSystemSettings } from '@/contexts/SystemSettingsContext'
 import { useEntitlements } from '@/hooks/useEntitlements'
 import { SystemLayoutTopbarContext, type SystemLayoutPageChrome } from '@/contexts/SystemLayoutTopbarContext'
+import { TopbarSlotContext } from '@/contexts/TopbarSlotContext'
 import { WorkspaceShellProvider } from '@/contexts/WorkspaceShellContext'
 import { ALL_PROGRAMS, setActiveProgramId, useActiveProgramId } from '@/hooks/useActiveProgramId'
 import { setSupportScope } from '@/hooks/useSupportScope'
@@ -921,6 +922,8 @@ export const SystemLayout = () => {
     // their way: first the programme narrows, then it shows only its icon (its name stays as a tooltip), then the
     // links tighten their spacing. Tablets still use the mode switch and icon shortcuts, which keep their steps.
     const topbarRef = useRef<HTMLElement>(null)
+    // Where pages render their own topbar controls (see TopbarSlot); state so pages re-render once it mounts.
+    const [topbarSlot, setTopbarSlot] = useState<HTMLElement | null>(null)
     useFitSteps(topbarRef, isTablet ? [
         'modes',
         'modes modesall',
@@ -1081,6 +1084,7 @@ export const SystemLayout = () => {
         <PageGuideProvider>
             <WorkspaceShellProvider value={openWorkspace}>
                 <SystemLayoutTopbarContext.Provider value={setPageChrome}>
+                <TopbarSlotContext.Provider value={topbarSlot}>
                     <Layout className="app-shell">
                         <Layout className={`app-main${isMobile && !isTablet && !hasPhoneBottomBar ? ' has-no-bottom-bar' : ''}`}>
                             {!isChromelessMobile && (
@@ -1143,6 +1147,8 @@ export const SystemLayout = () => {
 
                                 {isMobile ? (
                                     <Space size={6} className="app-topbar-actions is-mobile-pills">
+                                        <span ref={setTopbarSlot} className="app-topbar-slot" />
+
                                         <GuideMe
                                             mode={shellMode}
                                             role={user?.role}
@@ -1169,6 +1175,8 @@ export const SystemLayout = () => {
                                     </Space>
                                 ) : (
                                     <Space size={8} className="app-topbar-actions">
+                                        <span ref={setTopbarSlot} className="app-topbar-slot" />
+
                                         {projectSelector}
 
                                         <GuideMe
@@ -1318,6 +1326,7 @@ export const SystemLayout = () => {
                             })}
                         </div>
                     </ResponsiveModal>
+                </TopbarSlotContext.Provider>
                 </SystemLayoutTopbarContext.Provider>
             </WorkspaceShellProvider>
         </PageGuideProvider>

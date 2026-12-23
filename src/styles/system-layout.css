@@ -544,6 +544,17 @@ html:not([data-theme='dark']) .app-account-row .ant-segmented-thumb {
     white-space: nowrap;
 }
 
+/* Page-owned topbar controls (TopbarSlot); collapses when the page puts nothing there. */
+.app-topbar-slot {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.app-topbar-actions > .ant-space-item:has(> .app-topbar-slot:empty) {
+    display: none;
+}
+
 .app-icon-btn {
     width: 38px !important;
     min-width: 38px !important;
@@ -2036,4 +2047,27 @@ html[data-theme='dark'] .app-topbar-actions .app-icon-btn .app-topbar-avatar { b
         flex-wrap: wrap;
         justify-content: center;
     }
+}
+
+/* Topbar date-range filter (DateRangeFilter), styled like the other topbar pills. */
+.app-date-range-btn.ant-btn {
+    height: 38px;
+    gap: 8px;
+    padding-inline: 14px;
+    border: 1px solid rgba(109, 93, 251, 0.16);
+    background: rgba(255, 255, 255, 0.8);
+    box-shadow: 0 8px 18px rgba(15, 23, 42, 0.05);
+    color: #334155;
+    font-weight: 500;
+}
+
+.app-date-range-btn.ant-btn:hover {
+    border-color: rgba(109, 93, 251, 0.45);
+    color: #6d5dfb;
+}
+
+html[data-theme='dark'] .app-date-range-btn.ant-btn {
+    background: rgba(15, 17, 23, 0.76);
+    border-color: rgba(139, 92, 246, 0.34);
+    color: #e5e7eb;
 }
