@@ -17,7 +17,6 @@ import {
     Input,
     Modal,
     Select,
-    Space,
     Switch,
     Tag,
     Typography,
@@ -32,6 +31,9 @@ import {
     RobotOutlined,
     SaveOutlined,
     ApartmentOutlined,
+    RightOutlined,
+    SearchOutlined,
+    UndoOutlined,
     SafetyCertificateOutlined,
     SoundOutlined,
     StarFilled,
@@ -43,6 +45,7 @@ import { getCompanyAgentSettings, saveCompanyAgentSettings } from '@/services/ag
 import type { AgentId } from '@/types/agentOrchestration'
 import { PageSkeleton } from '@/components/shared/PageSkeleton'
 import { useFullIdentity } from '@/hooks/useFullIdentity'
+import { setActiveCompanyCode, useActiveCompanyCode } from '@/hooks/useActiveCompanyCode'
 import { useRegisterAgentPageContext } from '@/shared/hooks/useRegisterAgentPageContext'
 import {
     AGENT_IMPLEMENTATIONS,
@@ -89,10 +92,12 @@ const VIEWS: ManagementView[] = ['registry', 'availability', 'ratings']
 
 const CompanyAvailabilityPanel = ({ agents, tabs }: { agents: AgentDefinition[], tabs: ReactNode }) => {
     const { t } = useLanguage()
-    const { message, modal } = App.useApp()
+    const { message } = App.useApp()
     const { user } = useFullIdentity()
     const [companies, setCompanies] = useState<WorkspaceCompany[]>([])
-    const [companyCode, setCompanyCode] = useState<string>()
+    // The company comes from the top-bar picker; "All companies" asks for one below instead of a second picker.
+    const { activeCompanyCode, isAllCompanies } = useActiveCompanyCode()
+    const companyCode = isAllCompanies ? undefined : activeCompanyCode
     const [enabled, setEnabled] = useState<AgentId[]>([])
     const [savedEnabled, setSavedEnabled] = useState<AgentId[]>([])
     // Loading flags follow from which request has finished, so the effects only set state once a reply arrives.
@@ -131,7 +136,6 @@ const CompanyAvailabilityPanel = ({ agents, tabs }: { agents: AgentDefinition[],
         void listWorkspaceCompanies(user).then(rows => {
             if (cancelled) return
             setCompanies(rows)
-            setCompanyCode(current => current ?? rows[0]?.code)
         }).catch(() => {
             if (!cancelled) message.error(t('Companies could not be loaded.'))
         }).finally(() => {
@@ -158,20 +162,15 @@ const CompanyAvailabilityPanel = ({ agents, tabs }: { agents: AgentDefinition[],
         return () => { cancelled = true }
     }, [companyCode, eligibleAgents, eligibleIds, message, t])
 
-    const changeCompany = (next: string) => {
-        if (next === companyCode) return
-        if (!changed) {
-            setCompanyCode(next)
-            return
-        }
-        modal.confirm({
-            title: t('Discard unsaved changes?'),
-            content: t('Changing companies will discard unsaved agent availability changes.'),
-            okText: t('Discard changes'),
-            okButtonProps: { danger: true },
-            onOk: () => setCompanyCode(next),
-        })
+    // Switching company in the top bar reloads that company's settings, so unsaved toggles are dropped: say so.
+    const [shownCompany, setShownCompany] = useState(companyCode)
+    const [discardedFor, setDiscardedFor] = useState<string>()
+    if (shownCompany !== companyCode) {
+        setShownCompany(companyCode)
+        // Remember the company whose edits were dropped until the note is closed (a pass through "All companies" keeps it).
+        if (changed && shownCompany) setDiscardedFor(companies.find(company => company.code === shownCompany)?.name ?? shownCompany)
     }
+    const discard = () => setEnabled([...savedEnabled])
 
     const save = async () => {
         if (!user || !companyCode || settingsError || loadingSettings) return
@@ -191,28 +190,38 @@ const CompanyAvailabilityPanel = ({ agents, tabs }: { agents: AgentDefinition[],
         <section className="agent-availability-embedded">
             <div className="agent-toolbar">
                 {tabs}
-                <Select
-                    showSearch
-                    optionFilterProp="label"
-                    value={companyCode}
-                    onChange={changeCompany}
-                    placeholder={t('Select a company')}
-                    loading={loadingCompanies}
-                    options={companies.map(company => ({ value: company.code, label: company.name }))}
-                    className="agent-toolbar-company"
-                    aria-label={t('Company')}
-                    suffixIcon={<ApartmentOutlined />}
-                />
-                <Input.Search value={search} allowClear onChange={e => setSearch(e.target.value)} placeholder={t('Search agents')} className="agent-toolbar-search" />
-                <Select value={availabilityFilter} onChange={setAvailabilityFilter} className="agent-toolbar-select" aria-label={t('Filter agents')} options={[
+                {companyCode && <Input prefix={<SearchOutlined />} value={search} allowClear onChange={e => setSearch(e.target.value)} placeholder={t('Search agents')} className="agent-toolbar-search" />}
+                {companyCode && <Select value={availabilityFilter} onChange={setAvailabilityFilter} className="agent-toolbar-select" aria-label={t('Filter agents')} options={[
                     { value: 'all', label: t('All agents') },
                     { value: 'enabled', label: t('Enabled') },
                     { value: 'disabled', label: t('Unavailable') },
-                ]} />
+                ]} />}
             </div>
 
             {!companyCode ? (
-                <div className="agent-availability-empty"><Empty description={t('Select a company to configure its agents.')} /></div>
+                <div className="agent-availability-content agent-company-picker">
+                    <div className="agent-availability-content-head">
+                        <div>
+                            <Typography.Title level={5}>{t('Choose a company')}</Typography.Title>
+                            <Typography.Text type="secondary">{t('Agent access is set per company. Pick one here or in the company picker at the top.')}</Typography.Text>
+                        </div>
+                    </div>
+                    <Spin spinning={loadingCompanies}>
+                        {companies.length ? (
+                            <ul className="agent-company-list">
+                                {companies.map(company => (
+                                    <li key={company.code}>
+                                        <button type="button" onClick={() => setActiveCompanyCode(company.code)}>
+                                            <span className="agent-company-icon"><ApartmentOutlined /></span>
+                                            <span className="agent-company-name">{company.name}</span>
+                                            <RightOutlined />
+                                        </button>
+                                    </li>
+                                ))}
+                            </ul>
+                        ) : !loadingCompanies && <Empty description={t('No companies yet.')} />}
+                    </Spin>
+                </div>
             ) : !eligibleAgents.length ? (
                 <div className="agent-availability-empty"><Empty description={t('No active assignable agents are registered.')} /></div>
             ) : (
@@ -228,6 +237,7 @@ const CompanyAvailabilityPanel = ({ agents, tabs }: { agents: AgentDefinition[],
                             {t('{percent}% coverage', undefined, { percent: eligibleAgents.length ? Math.round(enabledCount / eligibleAgents.length * 100) : 0 })}
                         </span>
                     </div>
+                    {discardedFor && <Alert type="warning" showIcon closable onClose={() => setDiscardedFor(undefined)} message={t('Unsaved changes for {company} were discarded when the company changed.', undefined, { company: discardedFor })} />}
                     {settingsError && <Alert type="error" showIcon message={t('Could not load company settings. Editing is disabled to prevent overwriting existing access.')} />}
                     <Spin spinning={loadingSettings}>
                         <div className="agent-availability-agent-list">
@@ -252,13 +262,19 @@ const CompanyAvailabilityPanel = ({ agents, tabs }: { agents: AgentDefinition[],
                             )) : <Empty description={t('No agents match your filters.')} />}
                         </div>
                     </Spin>
-                    <div className="agent-availability-savebar">
-                        <div>
-                            <strong>{changed ? t('Unsaved changes') : t('All changes saved')}</strong>
-                            <Typography.Text type="secondary">{enabledCount} {t('of')} {eligibleAgents.length} {t('agents enabled')}</Typography.Text>
+                    {/* Only once something has changed; it stays in view at the bottom until saved or discarded. */}
+                    {(changed || saving) && (
+                        <div className="agent-availability-savebar">
+                            <div>
+                                <strong>{t('Unsaved changes')}</strong>
+                                <Typography.Text type="secondary">{enabledCount} {t('of')} {eligibleAgents.length} {t('agents enabled')}</Typography.Text>
+                            </div>
+                            <div className="agent-availability-savebar-actions">
+                                <Button icon={<UndoOutlined />} disabled={saving} onClick={discard}>{t('Discard')}</Button>
+                                <Button type="primary" icon={<SaveOutlined />} disabled={loadingSettings || settingsError} loading={saving} onClick={() => void save()}>{t('Save availability')}</Button>
+                            </div>
                         </div>
-                        <Button type="primary" icon={<SaveOutlined />} disabled={!changed || loadingSettings || settingsError} loading={saving} onClick={() => void save()}>{t('Save availability')}</Button>
-                    </div>
+                    )}
                 </div>
             )}
         </section>
@@ -535,7 +551,8 @@ const AgentRegistryPage = () => {
                 <>
                     <div className="agent-toolbar">
                         {tabs}
-                        <Input.Search
+                        <Input
+                            prefix={<SearchOutlined />}
                             allowClear
                             value={search}
                             onChange={(event) => setSearch(event.target.value)}
@@ -618,10 +635,10 @@ const AgentRegistryPage = () => {
                                                 : <small>{t('No ratings yet')}</small>}
                                         </span>
                                         <span className={`agent-card-status agent-row-status is-${agent.status}`}><i />{formatStatus(agent.status)}</span>
-                                        <Space size={6} className="agent-row-actions">
-                                            <Button size="small" shape="round" icon={<EditOutlined />} onClick={() => openEdit(agent)}>{t('Edit')}</Button>
-                                            <Button size="small" shape="round" danger icon={<InboxOutlined />} disabled={agent.status === 'archived'} onClick={() => confirmArchive(agent)} aria-label={t('Archive agent')} />
-                                        </Space>
+                                        <div className="agent-row-actions">
+                                            <Button shape="round" icon={<EditOutlined />} onClick={() => openEdit(agent)}>{t('Edit')}</Button>
+                                            <Button shape="round" danger icon={<InboxOutlined />} disabled={agent.status === 'archived'} onClick={() => confirmArchive(agent)} >{t('Archive')}</Button>
+                                        </div>
                                     </Card>
                                 )
                             })}

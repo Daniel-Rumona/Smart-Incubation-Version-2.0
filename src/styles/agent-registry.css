@@ -1256,3 +1256,103 @@ html[data-theme='dark'] .agent-card-status.is-inactive { color: #fbbf24; }
         display: none;
     }
 }
+
+/* ---------- Agents page refinements ---------- */
+
+.agent-row-actions {
+    display: flex;
+    gap: 8px;
+}
+
+.agent-availability-savebar > .agent-availability-savebar-actions {
+    flex-direction: row;
+    gap: 10px;
+}
+
+/* "All companies" in the top bar: pick the company to configure. */
+.agent-company-list {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.agent-company-list li + li { border-top: 1px solid var(--agent-border); }
+
+.agent-company-list button {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    width: 100%;
+    padding: 14px 20px;
+    border: 0;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+}
+
+.agent-company-list button:hover { background: var(--agent-accent-soft); }
+.agent-company-list button:focus-visible { outline: 2px solid var(--agent-accent); outline-offset: -2px; }
+
+.agent-company-icon {
+    display: grid;
+    place-items: center;
+    width: 36px;
+    height: 36px;
+    flex-shrink: 0;
+    border-radius: 50%;
+    background: var(--agent-accent-soft);
+    color: var(--agent-accent);
+}
+
+.agent-company-name {
+    flex: 1;
+    min-width: 0;
+    font-weight: 600;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.agent-company-list .anticon-right { color: var(--agent-text-soft); }
+
+@media (max-width: 640px) {
+    /* Edit and Archive get their own full-width row, each a comfortable tap target. */
+    .agent-card.agent-row.ant-card .ant-card-body {
+        grid-template-areas:
+            "main status"
+            "body body"
+            "rating rating"
+            "actions actions";
+    }
+
+    .agent-row-actions {
+        justify-self: stretch;
+    }
+
+    .agent-row-actions .ant-btn {
+        flex: 1;
+        height: 42px;
+    }
+
+    /* Stays above the phone bottom bar while there are unsaved changes. */
+    .agent-availability-savebar {
+        bottom: calc(var(--app-bottom-bar-height) + 8px);
+        z-index: 5;
+        border-radius: 18px;
+        border: 1px solid var(--agent-border);
+        box-shadow: 0 12px 28px -12px rgba(15, 23, 42, 0.35);
+    }
+
+    .agent-availability-savebar > .agent-availability-savebar-actions {
+        display: grid;
+        grid-template-columns: 1fr 1.6fr;
+    }
+
+    .agent-availability-savebar { gap: 10px; }
+
+    .agent-availability-savebar-actions .ant-btn { width: 100%; }
+
+    .agent-company-list button { padding: 14px; }
+}
