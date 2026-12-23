@@ -347,3 +347,12 @@ html[data-theme='dark'] .public-result-page {
   flex: 1 1 0;
   min-width: 0;
 }
+
+/* iOS Safari can still wrap text it recognises (a name in Contacts, an email) in its own link.
+   Keep such text looking like the text around it. */
+a[x-apple-data-detectors],
+a[href^='x-apple-data-detectors:'] {
+  color: inherit !important;
+  font: inherit !important;
+  text-decoration: none !important;
+}
