@@ -95,9 +95,9 @@ const CompanyAvailabilityPanel = ({ agents, tabs }: { agents: AgentDefinition[],
     const [companyCode, setCompanyCode] = useState<string>()
     const [enabled, setEnabled] = useState<AgentId[]>([])
     const [savedEnabled, setSavedEnabled] = useState<AgentId[]>([])
-    const [loadingCompanies, setLoadingCompanies] = useState(true)
-    const [loadingSettings, setLoadingSettings] = useState(false)
-    const [settingsError, setSettingsError] = useState(false)
+    // Loading flags follow from which request has finished, so the effects only set state once a reply arrives.
+    const [companiesLoadedFor, setCompaniesLoadedFor] = useState<typeof user>()
+    const [settingsLoaded, setSettingsLoaded] = useState<{ companyCode: string, agents: unknown, error: boolean }>()
     const [saving, setSaving] = useState(false)
     const [search, setSearch] = useState('')
     const [availabilityFilter, setAvailabilityFilter] = useState('all')
@@ -118,16 +118,16 @@ const CompanyAvailabilityPanel = ({ agents, tabs }: { agents: AgentDefinition[],
         [...enabled].sort().join('|') !== [...savedEnabled].sort().join('|'),
         [enabled, savedEnabled],
     )
+    const loadingCompanies = !!user && companiesLoadedFor !== user
+    const settingsCurrent = !!companyCode && settingsLoaded?.companyCode === companyCode && settingsLoaded.agents === eligibleAgents
+    const loadingSettings = !!companyCode && !settingsCurrent
+    const settingsError = settingsCurrent && !!settingsLoaded?.error
     const selectedCompany = companies.find(company => company.code === companyCode)
     const enabledCount = enabled.filter(id => eligibleIds.has(id)).length
 
     useEffect(() => {
-        if (!user) {
-            setLoadingCompanies(false)
-            return
-        }
+        if (!user) return
         let cancelled = false
-        setLoadingCompanies(true)
         void listWorkspaceCompanies(user).then(rows => {
             if (cancelled) return
             setCompanies(rows)
@@ -135,7 +135,7 @@ const CompanyAvailabilityPanel = ({ agents, tabs }: { agents: AgentDefinition[],
         }).catch(() => {
             if (!cancelled) message.error(t('Companies could not be loaded.'))
         }).finally(() => {
-            if (!cancelled) setLoadingCompanies(false)
+            if (!cancelled) setCompaniesLoadedFor(user)
         })
         return () => { cancelled = true }
     }, [user, message, t])
@@ -143,20 +143,17 @@ const CompanyAvailabilityPanel = ({ agents, tabs }: { agents: AgentDefinition[],
     useEffect(() => {
         if (!companyCode) return
         let cancelled = false
-        setLoadingSettings(true)
-        setSettingsError(false)
         void getCompanyAgentSettings(companyCode, eligibleAgents).then(settings => {
             if (cancelled) return
             const allowed = settings.enabledAgentIds.filter(id => eligibleIds.has(id))
             setEnabled(allowed)
             setSavedEnabled(allowed)
+            setSettingsLoaded({ companyCode, agents: eligibleAgents, error: false })
         }).catch(() => {
             if (!cancelled) {
-                setSettingsError(true)
+                setSettingsLoaded({ companyCode, agents: eligibleAgents, error: true })
                 message.error(t('Agent availability could not be loaded.'))
             }
-        }).finally(() => {
-            if (!cancelled) setLoadingSettings(false)
         })
         return () => { cancelled = true }
     }, [companyCode, eligibleAgents, eligibleIds, message, t])

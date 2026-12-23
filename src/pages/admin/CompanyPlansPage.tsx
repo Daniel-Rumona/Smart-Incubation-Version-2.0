@@ -45,7 +45,9 @@ export const CompanyPlansPage = () => {
     const isMobile = !screens.md
 
     const [rows, setRows] = useState<CompanyRow[]>([])
-    const [loading, setLoading] = useState(true)
+    // Loading until the companies for the signed-in user have come back (set only once a reply arrives).
+    const [loadedFor, setLoadedFor] = useState<typeof user>()
+    const loading = !!user && loadedFor !== user
     const [planFeatures, setPlanFeatures] = useState<PlanFeatures>(DEFAULT_PLAN_FEATURES)
     const [search, setSearch] = useState('')
     const [tierFilter, setTierFilter] = useState<TierFilter>('all')
@@ -59,12 +61,8 @@ export const CompanyPlansPage = () => {
     const [savingCompany, setSavingCompany] = useState(false)
 
     useEffect(() => {
-        if (!user) {
-            setLoading(false)
-            return
-        }
+        if (!user) return
         let active = true
-        setLoading(true)
         void (async () => {
             try {
                 const [companies, features] = await Promise.all([
@@ -78,7 +76,7 @@ export const CompanyPlansPage = () => {
             } catch {
                 if (active) message.error(t('Companies and plans could not be loaded.'))
             } finally {
-                if (active) setLoading(false)
+                if (active) setLoadedFor(user)
             }
         })()
         return () => { active = false }

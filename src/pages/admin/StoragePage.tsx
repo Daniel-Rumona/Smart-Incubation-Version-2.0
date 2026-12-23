@@ -218,7 +218,7 @@ const OwnerChip: React.FC<{ owner: Resolved | null | undefined }> = ({ owner }) 
         </Tooltip>
     )
 
-const errorText = (e: any) => String(e?.message || e || 'Something went wrong').replace(/^FirebaseError:\s*/, '')
+const errorText = (e: unknown) => String((e as { message?: string } | null)?.message || e || 'Something went wrong').replace(/^FirebaseError:\s*/, '')
 
 const StoragePage: React.FC = () => {
     const { message } = App.useApp()
@@ -227,7 +227,8 @@ const StoragePage: React.FC = () => {
     const [prefix, setPrefix] = useState('')
 
     const [overview, setOverview] = useState<Overview | null>(null)
-    const [overviewLoading, setOverviewLoading] = useState(false)
+    // Starts true: the page opens on the overview, which loads straight away.
+    const [overviewLoading, setOverviewLoading] = useState(true)
 
     const [listing, setListing] = useState<ListResult | null>(null)
     const [loading, setLoading] = useState(false)
@@ -251,51 +252,63 @@ const StoragePage: React.FC = () => {
     /** Breadcrumb names survive moving up and down, so a crumb keeps its name once it has been seen. */
     const [knownLabels, setKnownLabels] = useState<Record<string, Resolved>>({})
 
-    const fetchOverview = useCallback(async () => {
+    /** Loads the overview; it only sets state once the reply arrives, so effects can call it. */
+    const loadOverviewData = useCallback(() => loadOverview({})
+        .then(({ data }) => setOverview(data))
+        .catch((e) => setError(errorText(e)))
+        .finally(() => setOverviewLoading(false)), [])
+    const fetchOverview = useCallback(() => {
         setOverviewLoading(true)
         setError(null)
-        try {
-            const { data } = await loadOverview({})
-            setOverview(data)
-        } catch (e) {
-            setError(errorText(e))
-        } finally {
-            setOverviewLoading(false)
-        }
-    }, [])
+        return loadOverviewData()
+    }, [loadOverviewData])
 
     /** The folder last asked for: a slower reply for a folder already left is dropped. */
     const latestPrefix = useRef('')
-    const fetchFolder = useCallback(async (target: string) => {
+    /** Loads a folder; it only sets state once the reply arrives, so effects can call it. */
+    const loadFolderData = useCallback((target: string) => {
         latestPrefix.current = target
+        return listFolder({ prefix: target })
+            .then(({ data }) => {
+                if (latestPrefix.current !== target) return
+                setListing(data)
+                setKnownLabels(prev => ({ ...prev, ...data.labels }))
+            })
+            .catch((e) => {
+                if (latestPrefix.current !== target) return
+                setListing(null)
+                setError(errorText(e))
+            })
+            .finally(() => {
+                if (latestPrefix.current === target) setLoading(false)
+            })
+    }, [])
+    const fetchFolder = useCallback((target: string) => {
         setLoading(true)
         setError(null)
-        try {
-            const { data } = await listFolder({ prefix: target })
-            if (latestPrefix.current !== target) return
-            setListing(data)
-            setKnownLabels(prev => ({ ...prev, ...data.labels }))
-        } catch (e) {
-            if (latestPrefix.current !== target) return
-            setListing(null)
-            setError(errorText(e))
-        } finally {
-            if (latestPrefix.current === target) setLoading(false)
-        }
-    }, [])
+        return loadFolderData(target)
+    }, [loadFolderData])
 
-    useEffect(() => {
+    // Moving to another folder clears what belonged to the last one, during render so nothing stale is drawn.
+    const [shownPrefix, setShownPrefix] = useState(prefix)
+    if (shownPrefix !== prefix) {
+        setShownPrefix(prefix)
         setSelectedKeys([])
         setMeasure(null)
         setFilter('')
         setPathInput(prefix)
         // Drop the previous folder at once so its rows don't linger while the new one loads.
         setListing(null)
-        if (prefix) fetchFolder(prefix)
+        setLoading(!!prefix)
+        setError(null)
+        if (!prefix && !overview) setOverviewLoading(true)
+    }
+
+    useEffect(() => {
+        if (prefix) void loadFolderData(prefix)
         else {
             latestPrefix.current = ''
-            setLoading(false)
-            if (!overview) fetchOverview()
+            if (!overview) void loadOverviewData()
         }
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [prefix])
