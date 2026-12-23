@@ -91,45 +91,254 @@
   margin-top: 16px;
 }
 
-/* System admin page: the confirmation table only shows while something waits, marked so it reads as a to-do. */
+/* System admin page (FunderOrganisationsPage). Tiles, avatars and the details sheet reuse user-management.css. */
 .funder-orgs-page {
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: 18px;
 }
 
-.funder-orgs-awaiting.ant-card {
-  border-color: var(--ant-color-warning-border, #ffe58f);
+.funder-orgs-head h2.ant-typography { margin: 0 0 4px; }
+.funder-orgs-head .ant-typography:last-child { margin: 0; max-width: 680px; }
+
+.funder-orgs-section {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
   scroll-margin-top: 88px;
 }
 
-.funder-orgs-awaiting .ant-card-head {
-  background: var(--ant-color-warning-bg, #fffbe6);
+.funder-orgs-section-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 10px 16px;
 }
 
-.funder-orgs-search {
-  width: 300px;
-  max-width: 100%;
+.funder-orgs-section-head h3 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  font-size: 17px;
+  font-weight: 650;
+  color: var(--admin-ink);
 }
 
-.funder-orgs-tools {
-  justify-content: flex-end;
+.funder-orgs-section-head p {
+  margin: 4px 0 0;
+  max-width: 640px;
+  font-size: 13px;
+  color: var(--admin-muted);
 }
+
+.funder-orgs-count {
+  min-width: 22px;
+  padding: 0 7px;
+  border-radius: 999px;
+  font-size: 12px;
+  line-height: 22px;
+  text-align: center;
+  background: var(--admin-accent-soft);
+  color: var(--admin-accent);
+}
+
+/* Sections that need a decision get an amber count. */
+.funder-orgs-section.is-attention .funder-orgs-count {
+  background: rgba(217, 119, 6, .14);
+  color: #b45309;
+}
+
+html[data-theme='dark'] .funder-orgs-section.is-attention .funder-orgs-count {
+  background: rgba(251, 191, 36, .16);
+  color: #fbbf24;
+}
+
+.funder-orgs-tools { flex-wrap: nowrap; }
+.funder-orgs-search { width: 320px; max-width: 100%; }
+
+.funder-orgs-table.ant-card .ant-card-body { padding: 8px 8px 4px; }
+.funder-orgs-row { cursor: pointer; }
+
+/* Phone list */
+.funder-tile-list {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.user-tile.funder-tile {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 12px;
+}
+
+.user-tile.funder-tile.is-static { cursor: default; }
+.user-tile.funder-tile.is-static:active { transform: none; }
+
+.funder-tile-top {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+.funder-tile-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.funder-tile-actions.is-single { grid-template-columns: 1fr; }
+
+.funder-tile-actions .ant-btn {
+  height: 40px;
+  border-radius: 999px;
+}
+
+.funder-tile-facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 16px;
+  font-size: 13px;
+  color: var(--admin-muted);
+}
+
+.funder-tile-facts .anticon { color: var(--admin-accent); margin-right: 4px; }
+
+.funder-lookalike-note {
+  align-self: flex-start;
+  padding: 3px 10px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+  color: #b45309;
+  background: rgba(217, 119, 6, .12);
+}
+
+html[data-theme='dark'] .funder-lookalike-note { color: #fbbf24; background: rgba(251, 191, 36, .14); }
+
+/* Three small figures in a row, on tiles and in the sheet. */
+.funder-tile-stats,
+.funder-sheet-stats {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  border-radius: 14px;
+  background: var(--admin-accent-soft);
+}
+
+.funder-tile-stats span,
+.funder-sheet-stats span {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1px;
+  padding: 8px 4px;
+  font-size: 11.5px;
+  color: var(--admin-muted);
+}
+
+.funder-tile-stats span + span,
+.funder-sheet-stats span + span { border-left: 1px solid var(--admin-card-border); }
+
+.funder-tile-stats b,
+.funder-sheet-stats b {
+  font-size: 17px;
+  font-weight: 650;
+  color: var(--admin-ink);
+}
+
+.funder-orgs-mobile-tools {
+  display: flex;
+  gap: 8px;
+}
+
+.funder-orgs-mobile-tools .ant-input-affix-wrapper { flex: 1; }
+
+.funder-orgs-mobile-tools .ant-input-affix-wrapper,
+.funder-orgs-mobile-tools .ant-btn {
+  height: 44px;
+  border-radius: 14px;
+}
+
+/* Details sheet */
+html[data-theme='dark'] .user-profile-sheet .user-status-pill.is-active { color: #4ade80; background: rgba(74, 222, 128, .12); }
+.user-status-pill.is-pending { color: #b45309; background: rgba(217, 119, 6, .12); }
+html[data-theme='dark'] .user-status-pill.is-pending { color: #fbbf24; background: rgba(251, 191, 36, .14); }
+
+.funder-type-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 10px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+  background: var(--admin-accent-soft);
+  color: var(--admin-accent);
+}
+
+.funder-sheet-stats { margin-bottom: 16px; }
+.funder-sheet-alert { margin-bottom: 16px; }
+
+.funder-sheet-subhead {
+  margin: 20px 0 8px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--admin-muted);
+}
+
+.funder-sheet-links {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border: 1px solid var(--admin-card-border);
+  border-radius: 16px;
+}
+
+.funder-sheet-links li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 14px;
+}
+
+.funder-sheet-links li + li { border-top: 1px solid var(--admin-card-border); }
+
+.funder-sheet-link-copy {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-width: 0;
+}
+
+.funder-sheet-link-copy strong { color: var(--admin-ink); font-weight: 600; }
+.funder-sheet-link-copy small { color: var(--admin-muted); font-size: 12.5px; }
+
+.funder-link-pill {
+  flex-shrink: 0;
+  padding: 3px 10px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+  color: #64748b;
+  background: rgba(100, 116, 139, .12);
+}
+
+.funder-link-pill.is-active { color: #15803d; background: rgba(21, 128, 61, .1); }
+.funder-link-pill.is-pending { color: #b45309; background: rgba(217, 119, 6, .12); }
+.funder-link-pill.is-declined { color: #dc2626; background: rgba(220, 38, 38, .1); }
+html[data-theme='dark'] .funder-link-pill.is-active { color: #4ade80; background: rgba(74, 222, 128, .12); }
+html[data-theme='dark'] .funder-link-pill.is-pending { color: #fbbf24; background: rgba(251, 191, 36, .14); }
+html[data-theme='dark'] .funder-link-pill.is-declined { color: #f87171; background: rgba(248, 113, 113, .14); }
 
 @media (max-width: 767px) {
-  .funder-orgs-tools,
-  .funder-orgs-tools .ant-space-item {
-    width: 100%;
-  }
+  .funder-orgs-head h2.ant-typography { font-size: 24px; }
 
-  .funder-orgs-page .ant-card-head-wrapper {
-    flex-wrap: wrap;
-    gap: 8px;
-  }
-
-  .funder-orgs-search {
-    width: 100%;
-  }
+  /* The two phone tiles keep to label and figure; the notes make them tall. */
+  .funder-orgs-page .admin-kpi-note { display: none; }
 }
 
 .funder-org-links {

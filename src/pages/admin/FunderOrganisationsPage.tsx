@@ -1,16 +1,21 @@
-import { useEffect, useMemo, useState } from 'react'
-import { Alert, App, Badge, Button, Card, Col, Empty, Flex, Form, Input, Modal, Row, Select, Space, Table, Tag, Typography } from 'antd'
-import { BankOutlined, CheckOutlined, ClockCircleOutlined, LinkOutlined, MergeCellsOutlined, PlusOutlined, SearchOutlined, SendOutlined, SwapOutlined } from '@ant-design/icons'
+import { useEffect, useMemo, useState, type KeyboardEvent, type ReactNode } from 'react'
+import { Alert, App, Avatar, Button, Card, Col, Empty, Flex, Form, Grid, Input, Row, Select, Skeleton, Space, Table, Tag, Typography } from 'antd'
+import {
+  BankOutlined, CalendarOutlined, CheckOutlined, ClockCircleOutlined, LinkOutlined, MailOutlined, MergeCellsOutlined, PlusOutlined,
+  SearchOutlined, SendOutlined, ShopOutlined, SwapOutlined, TeamOutlined, UserOutlined,
+} from '@ant-design/icons'
 import dayjs from 'dayjs'
-import DashboardMetricCard from '@/components/shared/DashboardMetricCard'
 import DashboardPage from '@/components/shared/DashboardPage'
+import ResponsiveModal from '@/components/shared/ResponsiveModal'
+import { ModalActions } from '@/components/shared/ModalActions'
+import { AdminKpiTile } from '@/components/admin/AdminKpiTile'
 import { useLanguage } from '@/providers/LanguageProvider'
 import {
   FUNDER_ORG_TYPES, FUNDER_ORG_TYPE_LABELS, confirmFunderOrganisation, convertCompanyFunder, createFunderOrganisation, funderOrgErrorMessage,
   mergeFunderOrganisations, subscribeAllFunderLinks, subscribeFunderAccounts, subscribeFunderOrganisations,
   type FunderLink, type FunderOrgType, type FunderOrganisation, type OldStyleFunder,
 } from '@/services/funderOrganisationsService'
-import '@/styles/dashboard.css'
+import '@/styles/user-management.css'
 import '@/styles/funder-organisations.css'
 
 // The same reduction the server uses for its duplicate check (functions/src/funderOrganisations.ts funderNameKey),
@@ -32,6 +37,34 @@ const looksAlike = (left: string, right: string) => {
 const NEW_ORG = '__new__'
 
 const LINK_COLORS: Record<FunderLink['status'], string> = { active: 'green', pending: 'gold', declined: 'red', expired: 'default', removed: 'default' }
+const MOBILE_PAGE = 10
+
+const initialsOf = (name: string) => name.split(/\s+/).filter(Boolean).slice(0, 2).map((part) => part[0]?.toUpperCase()).join('') || '?'
+
+/** A heading for one part of the page, with an optional count bubble and a line saying what it is for. */
+function Section({ id, title, count, hint, tone, extra, children }: { id?: string; title: ReactNode; count?: number; hint?: ReactNode; tone?: 'attention'; extra?: ReactNode; children: ReactNode }) {
+  return (
+    <section id={id} className={['funder-orgs-section', tone ? `is-${tone}` : ''].filter(Boolean).join(' ')}>
+      <header className="funder-orgs-section-head">
+        <div>
+          <h3>{title}{count !== undefined && <span className="funder-orgs-count">{count}</span>}</h3>
+          {hint && <p>{hint}</p>}
+        </div>
+        {extra}
+      </header>
+      {children}
+    </section>
+  )
+}
+
+function Detail({ icon, label, children }: { icon: ReactNode; label: string; children: ReactNode }) {
+  return (
+    <li className="user-profile-detail">
+      <span className="user-profile-detail-icon">{icon}</span>
+      <span className="user-profile-detail-copy"><small>{label}</small><span>{children}</span></span>
+    </li>
+  )
+}
 
 /**
  * System admins: new funder organisations that implementors invited wait here to be confirmed (or merged into one
@@ -41,6 +74,9 @@ const LINK_COLORS: Record<FunderLink['status'], string> = { active: 'green', pen
 export default function FunderOrganisationsPage() {
   const { t } = useLanguage()
   const { message, modal } = App.useApp()
+  const isMobile = !Grid.useBreakpoint().md
+  const [viewing, setViewing] = useState<FunderOrganisation | null>(null)
+  const [shown, setShown] = useState(MOBILE_PAGE)
   const [organisations, setOrganisations] = useState<FunderOrganisation[]>([])
   const [links, setLinks] = useState<FunderLink[]>([])
   const [members, setMembers] = useState<Map<string, number>>(new Map())
@@ -84,6 +120,14 @@ export default function FunderOrganisationsPage() {
       || (linksByOrg.get(org.id) || []).some((link) => link.companyName.toLowerCase().includes(term) || link.programName.toLowerCase().includes(term))))
   }, [confirmed, linksByOrg, search])
 
+  // Start the phone list from the top page again when the search changes.
+  const [shownFor, setShownFor] = useState(search)
+  if (shownFor !== search) { setShownFor(search); setShown(MOBILE_PAGE) }
+
+  const implementorCount = (org: FunderOrganisation) => new Set((linksByOrg.get(org.id) || []).filter((link) => link.status === 'active').map((link) => link.companyCode)).size
+  // The sheet follows the live record, so a confirm or merge made from it shows straight away.
+  const viewed = viewing && (organisations.find((org) => org.id === viewing.id) ?? viewing)
+
   const metrics = useMemo(() => {
     const active = links.filter((link) => link.status === 'active')
     const implementorsByOrg = new Map<string, Set<string>>()
@@ -108,6 +152,7 @@ export default function FunderOrganisationsPage() {
       setBusy(`confirm-${org.id}`)
       try {
         await confirmFunderOrganisation(org.id)
+        setViewing(null)
         message.success(t('{name} confirmed. Its contact has been emailed.', undefined, { name: org.name }))
       } catch (err) {
         message.error(funderOrgErrorMessage(err, t('The organisation could not be confirmed.'), ''))
@@ -119,6 +164,7 @@ export default function FunderOrganisationsPage() {
   })
 
   const openMerge = (org: FunderOrganisation) => {
+    setViewing(null)
     setMerging(org)
     setMergeTarget(confirmed.find((candidate) => looksAlike(candidate.name, org.name))?.id)
   }
@@ -178,7 +224,7 @@ export default function FunderOrganisationsPage() {
     }
   }
 
-  const linkTags = (org: FunderOrganisation) => {
+  const linkPills = (org: FunderOrganisation) => {
     const rows = linksByOrg.get(org.id) || []
     if (!rows.length) return <Typography.Text type="secondary">{t('No projects linked')}</Typography.Text>
     return <div className="funder-org-links">
@@ -190,158 +236,256 @@ export default function FunderOrganisationsPage() {
     </div>
   }
 
-  return <DashboardPage className="funder-orgs-page">
+  const lookalikesOf = (org: FunderOrganisation) => confirmed.filter((candidate) => candidate.id !== org.id && looksAlike(candidate.name, org.name))
+
+  const awaitingActions = (org: FunderOrganisation) => <>
+    <Button icon={<MergeCellsOutlined />} disabled={!confirmed.length} onClick={(event) => { event.stopPropagation(); openMerge(org) }}>{t('Merge')}</Button>
+    <Button type="primary" icon={<CheckOutlined />} loading={busy === `confirm-${org.id}`} onClick={(event) => { event.stopPropagation(); confirmOrg(org) }}>{t('Confirm')}</Button>
+  </>
+
+  const tileKeys = (org: FunderOrganisation) => ({
+    role: 'button' as const,
+    tabIndex: 0,
+    onClick: () => setViewing(org),
+    onKeyDown: (event: KeyboardEvent) => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); setViewing(org) } },
+  })
+
+  const firstLoad = loading && !organisations.length
+  const skeletonTiles = firstLoad && [0, 1, 2].map((index) => <li key={index} className="user-tile funder-tile"><Skeleton active avatar paragraph={{ rows: 1 }} /></li>)
+  const listEmptyText = search ? t('No funder matches that search.') : t('No confirmed funder organisations yet. Implementors invite them from a programme\'s funders.')
+
+  return <DashboardPage className="admin-overview funder-orgs-page">
+    <header className="funder-orgs-head">
+      <Typography.Title level={2}>{t('Funder organisations')}</Typography.Title>
+      <Typography.Paragraph type="secondary">{t('Confirm funders that implementors invite, convert funders made the old way, and see who each organisation funds.')}</Typography.Paragraph>
+    </header>
+
     {error && <Alert type="error" showIcon message={error} action={<Button onClick={() => setAttempt((value) => value + 1)}>{t('Try again')}</Button>} />}
 
     <Row gutter={[16, 16]}>
-      <Col xs={12} lg={6}>
-        <DashboardMetricCard
-          loading={loading}
-          icon={<BankOutlined />}
-          iconClassName="is-users"
-          label={t('Funder organisations')}
-          value={metrics.confirmed}
-          hint={t('{count} with more than one implementor', undefined, { count: metrics.multiImplementor })}
-        />
-      </Col>
-      <Col xs={12} lg={6}>
-        <DashboardMetricCard
-          loading={loading}
-          icon={<ClockCircleOutlined />}
-          iconClassName="is-attention"
-          label={t('Awaiting confirmation')}
-          value={awaiting.length}
-          hint={awaiting.length ? t('Invited by implementors, waiting for you') : t('Nothing waiting')}
-          clickable={awaiting.length > 0}
-          onClick={awaiting.length ? () => document.getElementById('funder-orgs-awaiting')?.scrollIntoView({ behavior: 'smooth', block: 'start' }) : undefined}
-        />
-      </Col>
-      <Col xs={12} lg={6}>
-        <DashboardMetricCard
-          loading={loading}
-          icon={<LinkOutlined />}
-          iconClassName="is-delivery"
-          label={t('Active programme links')}
-          value={metrics.activeLinks}
-          hint={t('Across {count} implementors', undefined, { count: metrics.implementors })}
-        />
-      </Col>
-      <Col xs={12} lg={6}>
-        <DashboardMetricCard
-          loading={loading}
-          icon={<SendOutlined />}
-          iconClassName="is-participants"
-          label={t('Requests with funders')}
-          value={metrics.pendingLinks}
-          hint={t('Not answered yet. They expire after 30 days')}
-        />
-      </Col>
+      <Col xs={24} sm={12} xl={6}><AdminKpiTile onMobile compact loading={firstLoad} icon={<BankOutlined />} label={t('Funder organisations')} value={metrics.confirmed} note={t('{count} with more than one implementor', undefined, { count: metrics.multiImplementor })} /></Col>
+      <Col xs={24} sm={12} xl={6}><AdminKpiTile onMobile compact loading={firstLoad} icon={<ClockCircleOutlined />} label={t('To confirm')} value={awaiting.length} note={awaiting.length ? t('Invited by implementors') : t('Nothing waiting')} /></Col>
+      <Col xs={24} sm={12} xl={6}><AdminKpiTile compact loading={firstLoad} icon={<LinkOutlined />} label={t('Active programme links')} value={metrics.activeLinks} note={t('Across {count} implementors', undefined, { count: metrics.implementors })} /></Col>
+      <Col xs={24} sm={12} xl={6}><AdminKpiTile compact loading={firstLoad} icon={<SendOutlined />} label={t('Requests with funders')} value={metrics.pendingLinks} note={t('Not answered yet. They expire after 30 days')} /></Col>
     </Row>
 
     {/* Only while there's something to confirm. */}
     {awaiting.length > 0 && (
-    <Card
-      id="funder-orgs-awaiting"
-      className="dashboard-section-card funder-orgs-awaiting"
-      title={<Space>{t('Waiting for you to confirm')}<Badge count={awaiting.length} /></Space>}
-    >
-      <Table
-        rowKey="id"
-        dataSource={awaiting}
-        pagination={false}
-        scroll={{ x: 820 }}
-        columns={[
-          {
-            title: t('Organisation'),
-            key: 'name',
-            render: (_, org) => {
-              const similar = confirmed.filter((candidate) => looksAlike(candidate.name, org.name))
-              return <Space orientation="vertical" size={2}>
-                <Typography.Text strong>{org.name}</Typography.Text>
-                <Typography.Text type="secondary">{t(FUNDER_ORG_TYPE_LABELS[org.type])}</Typography.Text>
-                {similar.length > 0 && <Tag color="orange">{t('Looks like {name}', undefined, { name: similar.map((row) => row.name).join(', ') })}</Tag>}
-              </Space>
-            },
-          },
-          { title: t('Invited by'), key: 'company', render: (_, org) => org.createdByCompanyName || org.createdByCompany || '—' },
-          { title: t('Contact'), key: 'contact', render: (_, org) => <Space orientation="vertical" size={0}><Typography.Text>{org.contactName || '—'}</Typography.Text><Typography.Text type="secondary">{org.contactEmail}</Typography.Text></Space> },
-          { title: t('Invited'), key: 'createdAt', render: (_, org) => (org.createdAt ? dayjs(org.createdAt).format('D MMM YYYY') : '—') },
-          { title: t('Projects'), key: 'links', render: (_, org) => linkTags(org) },
-          {
-            title: t('Actions'),
-            key: 'actions',
-            render: (_, org) => <Space>
-              <Button type="primary" icon={<CheckOutlined />} loading={busy === `confirm-${org.id}`} onClick={() => confirmOrg(org)}>{t('Confirm')}</Button>
-              <Button icon={<MergeCellsOutlined />} disabled={!confirmed.length} onClick={() => openMerge(org)}>{t('Merge')}</Button>
-            </Space>,
-          },
-        ]}
-      />
-    </Card>
+      <Section id="funder-orgs-awaiting" tone="attention" title={t('Waiting for you to confirm')} count={awaiting.length} hint={t('Implementors invited these funders. Confirm a real funder, or merge it into one already on the platform.')}>
+        {isMobile ? (
+          <ul className="funder-tile-list">
+            {awaiting.map((org) => {
+              const similar = lookalikesOf(org)
+              return (
+                <li key={org.id} className="user-tile funder-tile" {...tileKeys(org)}>
+                  <div className="funder-tile-top">
+                    <Avatar size={42} className="user-avatar">{initialsOf(org.name)}</Avatar>
+                    <div className="user-tile-main">
+                      <span className="user-tile-name">{org.name}</span>
+                      <span className="user-tile-email">{t('Invited by {company}', undefined, { company: org.createdByCompanyName || org.createdByCompany || '—' })}{org.createdAt ? ` · ${dayjs(org.createdAt).format('D MMM')}` : ''}</span>
+                    </div>
+                  </div>
+                  {similar.length > 0 && <span className="funder-lookalike-note">{t('Looks like {name}', undefined, { name: similar.map((row) => row.name).join(', ') })}</span>}
+                  <div className="funder-tile-actions">{awaitingActions(org)}</div>
+                </li>
+              )
+            })}
+          </ul>
+        ) : (
+          <Card className="admin-card funder-orgs-table" variant="borderless">
+            <Table
+              rowKey="id"
+              dataSource={awaiting}
+              pagination={false}
+              onRow={(org) => ({ onClick: () => setViewing(org), className: 'funder-orgs-row' })}
+              columns={[
+                {
+                  title: t('Organisation'),
+                  key: 'name',
+                  render: (_, org) => {
+                    const similar = lookalikesOf(org)
+                    return <Space size={12}>
+                      <Avatar className="user-avatar">{initialsOf(org.name)}</Avatar>
+                      <Space orientation="vertical" size={2}>
+                        <Typography.Text strong>{org.name}</Typography.Text>
+                        <Typography.Text type="secondary">{t(FUNDER_ORG_TYPE_LABELS[org.type])}</Typography.Text>
+                        {similar.length > 0 && <Tag color="orange">{t('Looks like {name}', undefined, { name: similar.map((row) => row.name).join(', ') })}</Tag>}
+                      </Space>
+                    </Space>
+                  },
+                },
+                { title: t('Invited by'), key: 'company', render: (_, org) => org.createdByCompanyName || org.createdByCompany || '—' },
+                { title: t('Contact'), key: 'contact', render: (_, org) => <Space orientation="vertical" size={0}><Typography.Text>{org.contactName || '—'}</Typography.Text><Typography.Text type="secondary">{org.contactEmail}</Typography.Text></Space> },
+                { title: t('Invited'), key: 'createdAt', render: (_, org) => (org.createdAt ? dayjs(org.createdAt).format('D MMM YYYY') : '—') },
+                { title: t('Actions'), key: 'actions', align: 'right', render: (_, org) => <Space>{awaitingActions(org)}</Space> },
+              ]}
+            />
+          </Card>
+        )}
+      </Section>
     )}
 
     {/* Only while funders made the old way (one company) are left to convert. */}
     {oldStyle.length > 0 && (
-    <Card
-      className="dashboard-section-card funder-orgs-awaiting"
-      title={<Space>{t('Funders to convert')}<Badge count={oldStyle.length} /></Space>}
-    >
-      <Typography.Paragraph type="secondary">
-        {t('These funders belong to one company, the old way. Convert each to a funder organisation: the programmes they see today become accepted links, and one sign-in can then cover every implementor they fund.')}
-      </Typography.Paragraph>
-      <Table
-        rowKey="uid"
-        dataSource={oldStyle}
-        pagination={false}
-        scroll={{ x: 700 }}
-        columns={[
-          { title: t('Funder'), key: 'name', render: (_, row) => <Space orientation="vertical" size={0}><Typography.Text strong>{row.name}</Typography.Text><Typography.Text type="secondary">{row.email}</Typography.Text>{!row.active && <Tag>{t('Inactive')}</Tag>}</Space> },
-          { title: t('Company'), dataIndex: 'companyCode' },
-          { title: t('Programmes'), key: 'programmes', render: (_, row) => (row.programIds.length ? t('{count} programmes', undefined, { count: row.programIds.length }) : t('All of the company\'s')) },
-          { title: t('Actions'), key: 'actions', width: 140, render: (_, row) => <Button type="primary" icon={<SwapOutlined />} onClick={() => openConvert(row)}>{t('Convert')}</Button> },
-        ]}
-      />
-    </Card>
+      <Section tone="attention" title={t('Funders to convert')} count={oldStyle.length} hint={t('These funders belong to one company, the old way. Converting moves them to a funder organisation, so one sign-in can cover every implementor they fund.')}>
+        {isMobile ? (
+          <ul className="funder-tile-list">
+            {oldStyle.map((row) => (
+              <li key={row.uid} className="user-tile funder-tile is-static">
+                <div className="funder-tile-top">
+                  <Avatar size={42} className="user-avatar">{initialsOf(row.name)}</Avatar>
+                  <div className="user-tile-main">
+                    <span className="user-tile-name">{row.name}</span>
+                    <span className="user-tile-email">{row.email}</span>
+                  </div>
+                  {!row.active && <span className="user-status-pill is-inactive"><i />{t('Inactive')}</span>}
+                </div>
+                <div className="funder-tile-facts">
+                  <span><ShopOutlined /> {row.companyCode}</span>
+                  <span><LinkOutlined /> {row.programIds.length ? t('{count} programmes', undefined, { count: row.programIds.length }) : t('All of the company\'s')}</span>
+                </div>
+                <div className="funder-tile-actions is-single">
+                  <Button type="primary" icon={<SwapOutlined />} onClick={() => openConvert(row)}>{t('Convert to organisation')}</Button>
+                </div>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <Card className="admin-card funder-orgs-table" variant="borderless">
+            <Table
+              rowKey="uid"
+              dataSource={oldStyle}
+              pagination={false}
+              columns={[
+                { title: t('Funder'), key: 'name', render: (_, row) => <Space size={12}><Avatar className="user-avatar">{initialsOf(row.name)}</Avatar><Space orientation="vertical" size={0}><Typography.Text strong>{row.name}</Typography.Text><Typography.Text type="secondary">{row.email}</Typography.Text>{!row.active && <Tag>{t('Inactive')}</Tag>}</Space></Space> },
+                { title: t('Company'), dataIndex: 'companyCode' },
+                { title: t('Programmes'), key: 'programmes', render: (_, row) => (row.programIds.length ? t('{count} programmes', undefined, { count: row.programIds.length }) : t('All of the company\'s')) },
+                { title: t('Actions'), key: 'actions', align: 'right', render: (_, row) => <Button type="primary" icon={<SwapOutlined />} onClick={() => openConvert(row)}>{t('Convert')}</Button> },
+              ]}
+            />
+          </Card>
+        )}
+      </Section>
     )}
 
-    <Card
-      className="dashboard-section-card"
-      title={t('Funder organisations')}
-      extra={<Space wrap className="funder-orgs-tools">
+    <Section
+      title={t('All funder organisations')}
+      count={firstLoad ? undefined : confirmed.length}
+      extra={!isMobile && <Space className="funder-orgs-tools">
         <Input allowClear prefix={<SearchOutlined />} placeholder={t('Search funders, implementors or programmes')} value={search} onChange={(event) => setSearch(event.target.value)} className="funder-orgs-search" />
-        <Button icon={<PlusOutlined />} onClick={() => { addForm.setFieldsValue({ name: '', type: 'other' }); setAdding(true) }}>{t('Add funder organisation')}</Button>
+        <Button type="primary" icon={<PlusOutlined />} onClick={() => { addForm.setFieldsValue({ name: '', type: 'other' }); setAdding(true) }}>{t('Add funder organisation')}</Button>
       </Space>}
     >
-      <Table
-        rowKey="id"
-        loading={loading}
-        dataSource={listed}
-        scroll={{ x: 820 }}
-        pagination={{ pageSize: 15, hideOnSinglePage: true }}
-        locale={{ emptyText: <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description={search ? t('No funder matches that search.') : t('No confirmed funder organisations yet. Implementors invite them from a programme\'s funders.')} /> }}
-        columns={[
-          { title: t('Organisation'), key: 'name', render: (_, org) => <Space orientation="vertical" size={2}><Typography.Text strong>{org.name}</Typography.Text><Typography.Text type="secondary">{t(FUNDER_ORG_TYPE_LABELS[org.type])}</Typography.Text></Space> },
-          { title: t('Implementors'), key: 'implementors', width: 120, render: (_, org) => new Set((linksByOrg.get(org.id) || []).filter((link) => link.status === 'active').map((link) => link.companyCode)).size },
-          { title: t('Sign-ins'), key: 'members', width: 100, render: (_, org) => members.get(org.id) || 0 },
-          { title: t('Linked projects'), key: 'links', render: (_, org) => linkTags(org) },
-        ]}
-      />
-    </Card>
+      {isMobile ? (
+        <>
+          <div className="funder-orgs-mobile-tools">
+            <Input allowClear prefix={<SearchOutlined />} placeholder={t('Search funders or programmes')} value={search} onChange={(event) => setSearch(event.target.value)} />
+            <Button type="primary" icon={<PlusOutlined />} onClick={() => { addForm.setFieldsValue({ name: '', type: 'other' }); setAdding(true) }}>{t('Add')}</Button>
+          </div>
+          <ul className="funder-tile-list">
+            {skeletonTiles}
+            {listed.slice(0, shown).map((org) => (
+              <li key={org.id} className="user-tile funder-tile" {...tileKeys(org)}>
+                <div className="funder-tile-top">
+                  <Avatar size={42} className="user-avatar">{initialsOf(org.name)}</Avatar>
+                  <div className="user-tile-main">
+                    <span className="user-tile-name">{org.name}</span>
+                    <span className="user-tile-email">{t(FUNDER_ORG_TYPE_LABELS[org.type])}</span>
+                  </div>
+                </div>
+                <div className="funder-tile-stats">
+                  <span><b>{implementorCount(org)}</b>{t('Implementors')}</span>
+                  <span><b>{members.get(org.id) || 0}</b>{t('Sign-ins')}</span>
+                  <span><b>{(linksByOrg.get(org.id) || []).length}</b>{t('Projects')}</span>
+                </div>
+              </li>
+            ))}
+          </ul>
+          {!firstLoad && !listed.length && <Empty className="user-mobile-empty" image={Empty.PRESENTED_IMAGE_SIMPLE} description={listEmptyText} />}
+          {listed.length > shown && (
+            <Button block className="user-mobile-more" onClick={() => setShown((value) => value + MOBILE_PAGE)}>
+              {t('Show more')} ({listed.length - shown} {t('left')})
+            </Button>
+          )}
+        </>
+      ) : (
+        <Card className="admin-card funder-orgs-table" variant="borderless">
+          <Table
+            rowKey="id"
+            loading={loading}
+            dataSource={listed}
+            pagination={{ pageSize: 15, hideOnSinglePage: true }}
+            onRow={(org) => ({ onClick: () => setViewing(org), className: 'funder-orgs-row' })}
+            locale={{ emptyText: <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description={listEmptyText} /> }}
+            columns={[
+              { title: t('Organisation'), key: 'name', render: (_, org) => <Space size={12}><Avatar className="user-avatar">{initialsOf(org.name)}</Avatar><Space orientation="vertical" size={0}><Typography.Text strong>{org.name}</Typography.Text><Typography.Text type="secondary">{t(FUNDER_ORG_TYPE_LABELS[org.type])}</Typography.Text></Space></Space> },
+              { title: t('Implementors'), key: 'implementors', width: 120, render: (_, org) => implementorCount(org) },
+              { title: t('Sign-ins'), key: 'members', width: 100, render: (_, org) => members.get(org.id) || 0 },
+              { title: t('Linked projects'), key: 'links', render: (_, org) => linkPills(org) },
+            ]}
+          />
+        </Card>
+      )}
+    </Section>
 
-    <Modal
+    {/* Read-only details of one organisation; awaiting ones can be confirmed or merged from here. */}
+    <ResponsiveModal
+      open={!!viewed}
+      onClose={() => setViewing(null)}
+      className="admin-modal user-profile-sheet"
+      footer={viewed?.status === 'invited' ? <div className="user-profile-footer">{awaitingActions(viewed)}</div> : null}
+    >
+      {viewed && (
+        <>
+          <header className="user-profile-head">
+            <Avatar size={72} className="user-avatar">{initialsOf(viewed.name)}</Avatar>
+            <h3>{viewed.name}</h3>
+            <div className="user-profile-tags">
+              <span className="funder-type-pill">{t(FUNDER_ORG_TYPE_LABELS[viewed.type])}</span>
+              <span className={`user-status-pill ${viewed.status === 'confirmed' ? 'is-active' : 'is-pending'}`}><i />{viewed.status === 'confirmed' ? t('Confirmed') : t('Awaiting confirmation')}</span>
+            </div>
+          </header>
+          <div className="funder-sheet-stats">
+            <span><b>{implementorCount(viewed)}</b>{t('Implementors')}</span>
+            <span><b>{members.get(viewed.id) || 0}</b>{t('Sign-ins')}</span>
+            <span><b>{(linksByOrg.get(viewed.id) || []).length}</b>{t('Projects')}</span>
+          </div>
+          {viewed.status === 'invited' && lookalikesOf(viewed).length > 0 && (
+            <Alert type="warning" showIcon className="funder-sheet-alert" message={t('Looks like {name}', undefined, { name: lookalikesOf(viewed).map((row) => row.name).join(', ') })} description={t('If it is the same funder, merge it instead of confirming.')} />
+          )}
+          <ul className="user-profile-details">
+            {(viewed.contactName || viewed.contactEmail) && <Detail icon={<UserOutlined />} label={t('Contact')}>{viewed.contactName || '—'}</Detail>}
+            {viewed.contactEmail && <Detail icon={<MailOutlined />} label={t('Email')}><a href={`mailto:${viewed.contactEmail}`}>{viewed.contactEmail}</a></Detail>}
+            {(viewed.createdByCompanyName || viewed.createdByCompany) && <Detail icon={<TeamOutlined />} label={t('Invited by')}>{viewed.createdByCompanyName || viewed.createdByCompany}</Detail>}
+            {viewed.createdAt && <Detail icon={<CalendarOutlined />} label={t('Added')}>{dayjs(viewed.createdAt).format('D MMM YYYY')}</Detail>}
+          </ul>
+          <h4 className="funder-sheet-subhead">{t('Linked projects')}</h4>
+          {(linksByOrg.get(viewed.id) || []).length ? (
+            <ul className="funder-sheet-links">
+              {(linksByOrg.get(viewed.id) || []).map((link) => (
+                <li key={link.id}>
+                  <span className="funder-sheet-link-copy"><strong>{link.programName}</strong><small>{link.companyName}</small></span>
+                  <span className={`funder-link-pill is-${link.status}`}>{t(link.status === 'active' ? 'Active' : link.status === 'pending' ? 'Pending' : link.status === 'declined' ? 'Declined' : 'Expired')}</span>
+                </li>
+              ))}
+            </ul>
+          ) : <Typography.Text type="secondary">{t('No projects linked')}</Typography.Text>}
+        </>
+      )}
+    </ResponsiveModal>
+
+    <ResponsiveModal
       open={!!merging}
       title={t('Merge {name} into another funder', undefined, { name: merging?.name || '' })}
-      onCancel={() => setMerging(null)}
-      onOk={() => void runMerge()}
-      okText={t('Merge')}
-      okButtonProps={{ disabled: !mergeTarget, loading: busy === 'merge' }}
-      cancelText={t('Cancel')}
-      destroyOnHidden
+      onClose={() => setMerging(null)}
+      className="admin-modal"
+      footer={<ModalActions><Button type="primary" icon={<MergeCellsOutlined />} disabled={!mergeTarget} loading={busy === 'merge'} onClick={() => void runMerge()}>{t('Merge')}</Button></ModalActions>}
     >
       <Space orientation="vertical" size={12} style={{ width: '100%' }}>
         <Typography.Text type="secondary">{t('Its people and programme links move to the organisation you choose, and this one is closed. Where both are linked to the same programme, the link further along is kept.')}</Typography.Text>
         <Select
           showSearch
+          size="large"
           optionFilterProp="label"
           value={mergeTarget}
           onChange={setMergeTarget}
@@ -354,41 +498,35 @@ export default function FunderOrganisationsPage() {
           <Typography.Text type="secondary">{t('{count} sign-ins', undefined, { count: members.get(merging.id) || 0 })} · {t('{count} programme links', undefined, { count: (linksByOrg.get(merging.id) || []).length })}</Typography.Text>
         </Flex>}
       </Space>
-    </Modal>
+    </ResponsiveModal>
 
-    <Modal
+    <ResponsiveModal
       open={adding}
       title={t('Add funder organisation')}
-      onCancel={() => setAdding(false)}
-      onOk={() => void addOrganisation()}
-      okText={t('Add and confirm')}
-      okButtonProps={{ loading: busy === 'add' }}
-      cancelText={t('Cancel')}
-      destroyOnHidden
+      onClose={() => setAdding(false)}
+      className="admin-modal"
+      footer={<ModalActions><Button type="primary" icon={<CheckOutlined />} loading={busy === 'add'} onClick={() => void addOrganisation()}>{t('Add and confirm')}</Button></ModalActions>}
     >
       <Typography.Paragraph type="secondary">{t('Added here, it is confirmed straight away. Implementors can then find it and ask it to accept their programmes.')}</Typography.Paragraph>
       <Form form={addForm} layout="vertical" requiredMark={false} initialValues={{ type: 'other' }}>
         <Form.Item name="name" label={t('Organisation name')} rules={[{ required: true, whitespace: true, min: 2, message: t('Enter the funder organisation\'s name.') }]} style={{ marginBottom: addLookalikes.length ? 8 : undefined }}>
-          <Input maxLength={120} placeholder="Sibanye Trust" />
+          <Input size="large" maxLength={120} placeholder="Sibanye Trust" />
         </Form.Item>
         {addLookalikes.length > 0 && (
           <Alert type="warning" showIcon className="funder-lookalike" message={t('A similar funder is already on the platform')} description={addLookalikes.map((org) => org.name).join(', ')} />
         )}
         <Form.Item name="type" label={t('Type')}>
-          <Select options={FUNDER_ORG_TYPES.map((value) => ({ value, label: t(FUNDER_ORG_TYPE_LABELS[value]) }))} />
+          <Select size="large" options={FUNDER_ORG_TYPES.map((value) => ({ value, label: t(FUNDER_ORG_TYPE_LABELS[value]) }))} />
         </Form.Item>
       </Form>
-    </Modal>
+    </ResponsiveModal>
 
-    <Modal
+    <ResponsiveModal
       open={!!converting}
-      title={t('Convert {name} to a funder organisation', undefined, { name: converting?.name || '' })}
-      onCancel={() => setConverting(null)}
-      onOk={() => void runConvert()}
-      okText={t('Convert')}
-      okButtonProps={{ disabled: !convertTarget, loading: busy === 'convert' }}
-      cancelText={t('Cancel')}
-      destroyOnHidden
+      title={t('Convert {name}', undefined, { name: converting?.name || '' })}
+      onClose={() => setConverting(null)}
+      className="admin-modal"
+      footer={<ModalActions><Button type="primary" icon={<SwapOutlined />} disabled={!convertTarget} loading={busy === 'convert'} onClick={() => void runConvert()}>{t('Convert')}</Button></ModalActions>}
     >
       {converting && <Space orientation="vertical" size={12} style={{ width: '100%' }}>
         <Typography.Text type="secondary">
@@ -398,6 +536,7 @@ export default function FunderOrganisationsPage() {
         </Typography.Text>
         <Select
           showSearch
+          size="large"
           optionFilterProp="label"
           value={convertTarget}
           onChange={setConvertTarget}
@@ -411,14 +550,14 @@ export default function FunderOrganisationsPage() {
         {convertTarget === NEW_ORG && (
           <Form form={convertForm} layout="vertical" requiredMark={false} initialValues={{ type: 'other' }}>
             <Form.Item name="name" label={t('Organisation name')} rules={[{ required: true, whitespace: true, min: 2, message: t('Enter the funder organisation\'s name.') }]}>
-              <Input maxLength={120} placeholder="Sibanye Trust" />
+              <Input size="large" maxLength={120} placeholder="Sibanye Trust" />
             </Form.Item>
             <Form.Item name="type" label={t('Type')}>
-              <Select options={FUNDER_ORG_TYPES.map((value) => ({ value, label: t(FUNDER_ORG_TYPE_LABELS[value]) }))} />
+              <Select size="large" options={FUNDER_ORG_TYPES.map((value) => ({ value, label: t(FUNDER_ORG_TYPE_LABELS[value]) }))} />
             </Form.Item>
           </Form>
         )}
       </Space>}
-    </Modal>
+    </ResponsiveModal>
   </DashboardPage>
 }
