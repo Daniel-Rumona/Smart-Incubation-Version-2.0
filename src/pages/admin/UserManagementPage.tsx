@@ -1,10 +1,13 @@
-import { Alert, App, AutoComplete, Avatar, Button, Card, Col, Form, Input, List, Modal, Popconfirm, Row, Select, Space, Switch, Tag, Typography, type TableProps } from 'antd'
+import { Alert, App, AutoComplete, Button, Card, Col, Form, Grid, Input, List, Modal, Popconfirm, Row, Select, Space, Switch, Tag, Typography, type TableProps } from 'antd'
 import { AppstoreOutlined, BankOutlined, CheckCircleOutlined, DeleteOutlined, EditOutlined, IdcardOutlined, MailOutlined, PhoneOutlined, ReloadOutlined, SafetyCertificateOutlined, SaveOutlined, SearchOutlined, StopOutlined, TeamOutlined, UserAddOutlined, UserDeleteOutlined, WhatsAppOutlined } from '@ant-design/icons'
 import { useEffect, useMemo, useState } from 'react'
 import { collection, getDocs, query, where } from 'firebase/firestore'
 import { getFirebaseDb } from '@/config/firebase'
 import { AdminFormSectionHead } from '@/components/admin/AdminFormSectionHead'
 import { AdminKpiTile, AdminRoleTag, AdminShareRing } from '@/components/admin/AdminKpiTile'
+import { UserAvatar, UserStatusPill as StatusPill } from '@/components/admin/UserBits'
+import { UserMobileList } from '@/components/admin/UserMobileList'
+import { UserProfileSheet } from '@/components/admin/UserProfileSheet'
 import DashboardPage from '@/components/shared/DashboardPage'
 import { FilterBar } from '@/components/shared/FilterBar'
 import { FeaturePermissionsField } from '@/components/shared/FeaturePermissionsField'
@@ -30,18 +33,6 @@ const PROGRAMME_SCOPED_ROLES: UserRole[] = [USER_ROLES.PROJECT_ADMIN, USER_ROLES
  */
 const FIXED_ACCESS_ROLES: UserRole[] = [USER_ROLES.ADMIN, USER_ROLES.FUNDER]
 
-const initialsOf = (name: string, email: string) =>
-    (name || email || '').split(/[\s@.]+/).filter(Boolean).slice(0, 2).map((part) => part[0]?.toUpperCase()).join('')
-
-const UserAvatar = ({ row, size }: { row: ManagedUser, size?: number }) => (
-    <Avatar shape="circle" size={size} src={row.photoUrl || undefined} style={{ flexShrink: 0 }}>{initialsOf(row.name, row.email) || '?'}</Avatar>
-)
-
-const StatusPill = ({ status }: { status: ManagedUser['status'] }) => {
-    const { t } = useLanguage()
-    return <span className={`user-status-pill is-${status}`}><i />{status === 'active' ? t('Active') : t('Inactive')}</span>
-}
-
 const WhatsAppToggle = ({ name }: { name: 'phoneIsWhatsApp' | 'alternativePhoneIsWhatsApp' }) => {
     const { t } = useLanguage()
     return (
@@ -60,7 +51,10 @@ export const UserManagementPage = () => {
     const { activeCompanyCode, isAllCompanies } = useActiveCompanyCode()
     const [form] = Form.useForm<UserForm>()
     const selectedRole = Form.useWatch('role', form)
+    const isMobile = !Grid.useBreakpoint().md
     const [modalOpen, setModalOpen] = useState(false)
+    // The account open in the read-only profile sheet.
+    const [viewing, setViewing] = useState<ManagedUser>()
     const [editing, setEditing] = useState<ManagedUser>()
     const watchedCompany = String(Form.useWatch('companyCode', form) || '').trim()
     // Every funder belongs to a funder organisation (one funder, any number of implementors); only a system admin
@@ -165,6 +159,7 @@ export const UserManagementPage = () => {
     useRegisterAgentPageContext({ pageKey: 'admin-users', pageName: 'User management', purpose: 'Manage platform accounts and role access.', filters: { search, role: roleFilter }, metrics: { users: companyUsers.length }, tables: { visibleUsers: rows.length } })
 
     const openModal = (record?: ManagedUser) => {
+        setViewing(undefined)
         setEditing(record)
         form.setFieldsValue(record
             ? { ...record, permissions: record.permissions || getRolePermissions(record.role), active: record.status === 'active' }
@@ -201,6 +196,7 @@ export const UserManagementPage = () => {
         if (!user) return
         try {
             await deleteManagedUser(user, id)
+            setViewing(undefined)
             message.success(t('User removed.'))
             await load()
         } catch {
@@ -253,7 +249,7 @@ export const UserManagementPage = () => {
             }
         },
         { title: t('Status'), dataIndex: 'status', render: (value: ManagedUser['status']) => <StatusPill status={value} /> },
-        { title: t('Actions'), width: 110, render: (_, row) => <Space><Button shape="circle" icon={<EditOutlined />} onClick={() => openModal(row)} /><Popconfirm title={t('Remove this user record?')} onConfirm={() => void remove(row.id)}><Button shape="circle" danger icon={<DeleteOutlined />} /></Popconfirm></Space> },
+        { title: t('Actions'), width: 110, render: (_, row) => <Space onClick={(event) => event.stopPropagation()}><Button shape="circle" icon={<EditOutlined />} onClick={() => openModal(row)} /><Popconfirm title={t('Remove this user record?')} onConfirm={() => void remove(row.id)}><Button shape="circle" danger icon={<DeleteOutlined />} /></Popconfirm></Space> },
     ]
 
     return (
@@ -264,36 +260,56 @@ export const UserManagementPage = () => {
                 <Col xs={24} sm={12} xl={6}><AdminKpiTile onMobile compact loading={loading && !users.length} icon={<StopOutlined />} label={t('Inactive users')} value={metrics.inactive} visual={<AdminShareRing size={44} value={metrics.inactive} total={metrics.users} muted />} /></Col>
                 <Col xs={24} sm={12} xl={6}><AdminKpiTile compact loading={loading && !users.length} icon={<BankOutlined />} label={t('Companies')} value={metrics.companies} /></Col>
             </Row>
-            <Card className="admin-card user-management-list">
-                <FilterBar
-                    primary={<>
-                        <Input prefix={<SearchOutlined />} value={search} onChange={(event) => setSearch(event.target.value)} placeholder={t('Search users')} allowClear
-                        />
-                        <Select
-                            className="user-role-filter"
-                            value={roleFilter}
-                            onChange={(value: UserRole | 'all') => setRoleFilter(value)}
-                            options={roleFilterOptions}
-                            aria-label={t('Filter by role')}
-                            popupMatchSelectWidth={false}
-                        />
-                    </>}
-                    actions={<>
-                        {user && (user.role === USER_ROLES.SYSTEM_ADMIN) &&
-                            <Button danger icon={<UserDeleteOutlined />}
-                                loading={scanningOrphans}
-                                onClick={() => void scanOrphans()}>{t('Clean orphan records')}
-                            </Button>
-                        }
-                        <Button icon={<ReloadOutlined />}
-                            onClick={() => void load()}>{t('Refresh')}
-                        </Button>
-                        <Button type="primary" icon={<UserAddOutlined />}
-                            onClick={() => openModal()}>{t('Add user')}
-                        </Button></>}
+            {isMobile ? (
+                <UserMobileList
+                    rows={rows}
+                    loading={loading}
+                    search={search}
+                    onSearch={setSearch}
+                    roleFilter={roleFilter}
+                    roleOptions={roleFilterOptions}
+                    onRoleFilter={(value) => setRoleFilter(value as UserRole | 'all')}
+                    onRefresh={() => void load()}
+                    onAdd={() => openModal()}
+                    onCleanOrphans={user?.role === USER_ROLES.SYSTEM_ADMIN ? () => void scanOrphans() : undefined}
+                    cleaningOrphans={scanningOrphans}
+                    onView={setViewing}
+                    onEdit={openModal}
+                    onDelete={(row) => void remove(row.id)}
                 />
-                <ResponsiveDataView rowKey="id" rows={rows} columns={columns} loading={loading} emptyText={t('No users match your filters.')} renderCard={(row) => <Space orientation="vertical"><Space size={10}><UserAvatar row={row} size={40} /><Space orientation="vertical" size={0}><Typography.Text strong>{row.name}</Typography.Text><Typography.Text type="secondary">{row.email}</Typography.Text></Space></Space><Space><AdminRoleTag role={row.role} /><StatusPill status={row.status} /><Button shape="circle" icon={<EditOutlined />} onClick={() => openModal(row)} /></Space></Space>} />
-            </Card>
+            ) : (
+                <Card className="admin-card user-management-list">
+                    <FilterBar
+                        primary={<>
+                            <Input prefix={<SearchOutlined />} value={search} onChange={(event) => setSearch(event.target.value)} placeholder={t('Search users')} allowClear
+                            />
+                            <Select
+                                className="user-role-filter"
+                                value={roleFilter}
+                                onChange={(value: UserRole | 'all') => setRoleFilter(value)}
+                                options={roleFilterOptions}
+                                aria-label={t('Filter by role')}
+                                popupMatchSelectWidth={false}
+                            />
+                        </>}
+                        actions={<>
+                            {user && (user.role === USER_ROLES.SYSTEM_ADMIN) &&
+                                <Button danger icon={<UserDeleteOutlined />}
+                                    loading={scanningOrphans}
+                                    onClick={() => void scanOrphans()}>{t('Clean orphan records')}
+                                </Button>
+                            }
+                            <Button icon={<ReloadOutlined />}
+                                onClick={() => void load()}>{t('Refresh')}
+                            </Button>
+                            <Button type="primary" icon={<UserAddOutlined />}
+                                onClick={() => openModal()}>{t('Add user')}
+                            </Button></>}
+                    />
+                    <ResponsiveDataView rowKey="id" rows={rows} columns={columns} loading={loading} emptyText={t('No users match your filters.')} onRowClick={setViewing} rowClassName={() => 'user-table-row'} renderCard={(row) => <Space orientation="vertical"><Space size={10}><UserAvatar row={row} size={40} /><Space orientation="vertical" size={0}><Typography.Text strong>{row.name}</Typography.Text><Typography.Text type="secondary">{row.email}</Typography.Text></Space></Space><Space><AdminRoleTag role={row.role} /><StatusPill status={row.status} /><Button shape="circle" icon={<EditOutlined />} onClick={() => openModal(row)} /></Space></Space>} />
+                </Card>
+            )}
+            <UserProfileSheet user={viewing} onClose={() => setViewing(undefined)} onEdit={openModal} onDelete={(row) => void remove(row.id)} />
             <ResponsiveModal
                 open={modalOpen}
                 onClose={() => setModalOpen(false)}

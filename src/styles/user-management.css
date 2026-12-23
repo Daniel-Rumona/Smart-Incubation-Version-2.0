@@ -63,3 +63,270 @@
 .user-status-pill.is-active { color: #15803d; background: rgba(21, 128, 61, .1); }
 .user-status-pill.is-inactive { color: #64748b; background: rgba(100, 116, 139, .12); }
 
+
+.user-table-row { cursor: pointer; }
+
+/* =========================================================
+   Phones: list straight on the page (UserMobileList.tsx)
+   ========================================================= */
+
+.user-mobile {
+  margin-top: 16px;
+}
+
+.user-mobile-search {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.user-mobile-search .ant-input-affix-wrapper {
+  flex: 1;
+  min-width: 0;
+  border-radius: 999px;
+  background: var(--admin-card-bg);
+  border-color: var(--admin-card-border);
+}
+
+.user-mobile-search .ant-btn,
+.user-mobile-bar-actions .ant-btn-circle {
+  flex-shrink: 0;
+  background: var(--admin-card-bg);
+  border-color: var(--admin-card-border);
+}
+
+.user-mobile-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin: 14px 2px 12px;
+}
+
+.user-mobile-count {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  font-size: 13px;
+  color: var(--admin-muted);
+  white-space: nowrap;
+}
+
+.user-mobile-count strong {
+  color: var(--admin-ink);
+  font-size: 15px;
+}
+
+.user-mobile-chip.ant-tag {
+  margin: 0 0 0 4px;
+  border-radius: 999px;
+  border: 0;
+  background: var(--admin-accent-soft);
+  color: var(--admin-accent);
+  max-width: 130px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.user-mobile-bar-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.user-mobile-list {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* Same surface as the metric tiles above it. */
+.user-tile {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 14px 14px 16px;
+  background: var(--admin-card-bg);
+  border: 1px solid var(--admin-card-border);
+  border-radius: 20px;
+  box-shadow: 0 1px 2px rgba(31, 36, 51, 0.04), 0 8px 24px -12px rgba(31, 36, 51, 0.08);
+  min-width: 0;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition: transform 120ms ease-out, border-color 120ms ease-out;
+}
+
+.user-tile:active { transform: scale(0.985); }
+.user-tile:focus-visible { outline: 2px solid var(--admin-accent); outline-offset: 2px; }
+.user-tile .ant-skeleton { width: 100%; }
+
+.user-avatar.ant-avatar {
+  background: var(--admin-accent-soft);
+  color: var(--admin-accent);
+  font-weight: 600;
+}
+
+.user-tile-main {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  flex: 1;
+  min-width: 0;
+}
+
+.user-tile-name,
+.user-tile-email {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.user-tile-name {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--admin-ink);
+}
+
+.user-tile-email {
+  font-size: 12.5px;
+  color: var(--admin-muted);
+}
+
+.user-tile-tags {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-top: 6px;
+}
+
+.user-tile-actions {
+  display: flex;
+  gap: 6px;
+  flex-shrink: 0;
+  align-self: center;
+}
+
+.user-tile-actions .ant-btn.ant-btn {
+  width: 36px;
+  min-width: 36px;
+  height: 36px;
+  border: 0;
+  box-shadow: none;
+  background: var(--admin-accent-soft);
+  color: var(--admin-accent);
+}
+
+.user-tile-actions .ant-btn.ant-btn-dangerous {
+  background: rgba(220, 38, 38, .1);
+  color: #dc2626;
+}
+
+html[data-theme='dark'] .user-tile-actions .ant-btn.ant-btn-dangerous {
+  background: rgba(248, 113, 113, .14);
+  color: #f87171;
+}
+
+.user-mobile-empty { margin: 32px 0; }
+.user-mobile-more { margin-top: 12px; }
+
+/* =========================================================
+   Read-only profile (UserProfileSheet.tsx)
+   ========================================================= */
+
+.user-profile-head {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 0 18px;
+  text-align: center;
+}
+
+.user-profile-head .user-avatar.ant-avatar { font-size: 26px; }
+
+.user-profile-head h3 {
+  margin: 4px 0 0;
+  font-size: 20px;
+  font-weight: 700;
+  color: var(--admin-ink);
+  word-break: break-word;
+}
+
+.user-profile-tags {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px;
+}
+
+.user-profile-details {
+  display: grid;
+  margin: 0;
+  padding: 4px 16px;
+  list-style: none;
+  background: var(--admin-track);
+  border-radius: 18px;
+}
+
+.user-profile-detail {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 0;
+}
+
+.user-profile-detail + .user-profile-detail { border-top: 1px solid var(--admin-card-border); }
+
+.user-profile-detail-icon {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  background: var(--admin-accent-soft);
+  color: var(--admin-accent);
+}
+
+.user-profile-detail-copy {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  color: var(--admin-ink);
+  font-size: 14px;
+}
+
+.user-profile-detail-copy > span { overflow-wrap: anywhere; }
+
+.user-profile-detail-copy small {
+  font-size: 11.5px;
+  color: var(--admin-muted);
+}
+
+.user-profile-detail-copy em { color: var(--admin-muted); }
+
+.user-profile-whatsapp {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-left: 8px;
+  padding: 1px 8px;
+  border-radius: 999px;
+  font-size: 11.5px;
+  color: #15803d;
+  background: rgba(21, 128, 61, .1);
+}
+
+.user-profile-footer {
+  display: grid;
+  width: 100%;
+  grid-template-columns: 1fr 1.4fr;
+  gap: 10px;
+}
+
+.user-profile-footer .ant-btn { width: 100%; }
