@@ -1,9 +1,10 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
-import { Alert, Avatar, Card, Col, DatePicker, Empty, Row, Segmented, Select, Space, Typography } from 'antd'
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
+import { Alert, Avatar, Badge, Button, Card, Col, Empty, Grid, Row, Segmented, Select, Space, Typography } from 'antd'
 import {
     BarChartOutlined,
     ClockCircleOutlined,
     LoginOutlined,
+    SlidersOutlined,
     TeamOutlined,
 } from '@ant-design/icons'
 import type Highcharts from 'highcharts'
@@ -11,7 +12,10 @@ import dayjs, { type Dayjs } from 'dayjs'
 import isBetween from 'dayjs/plugin/isBetween'
 import { AdminKpiTile, AdminMiniBars, AdminRoleTag, AdminShareRing } from '@/components/admin/AdminKpiTile'
 import DashboardPage from '@/components/shared/DashboardPage'
+import { DateRangeFilter } from '@/components/shared/DateRangeFilter'
 import { FilterBar } from '@/components/shared/FilterBar'
+import ResponsiveModal from '@/components/shared/ResponsiveModal'
+import { TopbarSlot } from '@/components/shared/TopbarSlot'
 import { ThemedHighcharts } from '@/components/shared/ThemedHighcharts'
 import { USER_ROLES, USER_ROLE_LABELS, type UserRole } from '@/config/roles'
 import { useCompanyScope } from '@/hooks/useCompanyScope'
@@ -27,7 +31,6 @@ import '@/styles/usage-analytics.css'
 import { formatUsageRoute } from '@/utils/usageRoutes'
 import { ResponsiveDataView } from '@/components/shared/ResponsiveDataView'
 
-const { RangePicker } = DatePicker
 dayjs.extend(isBetween)
 
 const ACCENT = '#6d5dfb'
@@ -56,6 +59,7 @@ type PageUsageRow = {
 }
 
 const adminRoles = [USER_ROLES.SYSTEM_ADMIN]
+const MOBILE_PAGE = 10
 
 const formatDuration = (seconds: number) => {
     const roundedMinutes = Math.max(0, Math.round(seconds / 60))
@@ -78,6 +82,11 @@ export const UsageAnalyticsPage = () => {
     const [routeFilter, setRouteFilter] = useState('all')
     const [section, setSection] = useState('overview')
     const [dateRange, setDateRange] = useState<[Dayjs, Dayjs] | null>(null)
+    const isMobile = !Grid.useBreakpoint().md
+    const [filtersOpen, setFiltersOpen] = useState(false)
+    // Phones list users and pages in full, a page at a time.
+    const [mobileShown, setMobileShown] = useState(MOBILE_PAGE)
+    const changeSection = (next: string) => { setSection(next); setMobileShown(MOBILE_PAGE) }
     const canView = !!user && adminRoles.includes(user.role as (typeof adminRoles)[number])
 
     useEffect(() => {
@@ -111,7 +120,7 @@ export const UsageAnalyticsPage = () => {
         && (userFilter === 'all' || pageView.uid === userFilter)
         && (routeFilter === 'all' || pageView.path === routeFilter)
         && withinDateRange(pageView.startedAt)), [pageViews, roleFilter, routeFilter, userFilter, withinDateRange])
-    const roleOptions = useMemo(() => [...new Set([...sessions.map((session) => session.role), ...pageViews.map((pageView) => pageView.role)])].filter(Boolean).sort().map((role) => ({ value: role, label: role })), [pageViews, sessions])
+    const roleOptions = useMemo(() => [...new Set([...sessions.map((session) => session.role), ...pageViews.map((pageView) => pageView.role)])].filter(Boolean).sort().map((role) => ({ value: role, label: t(USER_ROLE_LABELS[role as UserRole] || role) })), [pageViews, sessions, t])
     const userOptions = useMemo(() => [...new Map([...sessions, ...pageViews].map((record) => [record.uid, { value: record.uid, label: record.displayName || record.email || t('usage.unknownUser') }])).values()], [pageViews, sessions, t])
     const routeOptions = useMemo(() => [...new Set(pageViews.map((pageView) => pageView.path))].sort().map((path) => ({ value: path, label: formatUsageRoute(path) })), [pageViews])
 
@@ -192,11 +201,11 @@ export const UsageAnalyticsPage = () => {
     }, [filteredSessions])
 
     const pagesChartOptions = useMemo<Highcharts.Options>(() => ({
-        chart: { type: 'bar', height: 340 },
+        chart: { type: 'bar', height: isMobile ? 300 : 340 },
         title: { text: undefined },
         legend: { enabled: false },
         xAxis: { categories: pageRows.slice(0, 8).map((row) => row.routeLabel), lineWidth: 0, tickLength: 0 },
-        yAxis: { min: 0, title: { text: t('usage.minutes') }, gridLineDashStyle: 'Dash' },
+        yAxis: { min: 0, title: { text: isMobile ? undefined : t('usage.minutes') }, gridLineDashStyle: 'Dash' },
         plotOptions: { bar: { borderRadius: 6, pointPadding: 0.12, groupPadding: 0.08 } },
         series: [{
             type: 'bar',
@@ -204,14 +213,15 @@ export const UsageAnalyticsPage = () => {
             color: ACCENT,
             data: pageRows.slice(0, 8).map((row) => Math.round(row.durationSeconds / 60)),
         }],
-    }), [pageRows, t])
+    }), [isMobile, pageRows, t])
 
     const usersChartOptions = useMemo<Highcharts.Options>(() => ({
-        chart: { type: 'column', height: 340 },
+        chart: { type: 'column', height: isMobile ? 260 : 340 },
         title: { text: undefined },
         legend: { enabled: false },
-        xAxis: { categories: userRows.slice(0, 8).map((row) => row.name), lineWidth: 0, tickLength: 0 },
-        yAxis: { min: 0, title: { text: t('usage.minutes') }, gridLineDashStyle: 'Dash' },
+        // Phones show first names so the labels fit under the columns.
+        xAxis: { categories: userRows.slice(0, 8).map((row) => isMobile ? row.name.split(' ')[0] : row.name), lineWidth: 0, tickLength: 0 },
+        yAxis: { min: 0, title: { text: isMobile ? undefined : t('usage.minutes') }, gridLineDashStyle: 'Dash' },
         plotOptions: { column: { borderRadius: 6, pointPadding: 0.1, groupPadding: 0.12 } },
         series: [{
             type: 'column',
@@ -219,7 +229,7 @@ export const UsageAnalyticsPage = () => {
             // The busiest user in full accent, the rest in a lighter shade, like the KPI bars.
             data: userRows.slice(0, 8).map((row, index) => ({ y: Math.round(row.durationSeconds / 60), color: index === 0 ? ACCENT : ACCENT_SOFT })),
         }],
-    }), [t, userRows])
+    }), [isMobile, t, userRows])
 
     const trendChartOptions = useMemo<Highcharts.Options>(() => {
         const days = new Map<string, { visits: number, durationSeconds: number }>()
@@ -232,22 +242,23 @@ export const UsageAnalyticsPage = () => {
         })
         const entries = [...days.entries()].sort(([left], [right]) => left.localeCompare(right))
         return {
-            chart: { type: 'areaspline', height: 300, spacing: [12, 4, 4, 4] },
+            chart: { type: 'areaspline', height: isMobile ? 240 : 300, spacing: [12, 4, 4, 4] },
             title: { text: undefined },
             legend: { align: 'right', verticalAlign: 'top', itemDistance: 16, symbolRadius: 6 },
             tooltip: { shared: true },
-            xAxis: { categories: entries.map(([date]) => dayjs(date).format('DD MMM')), lineWidth: 0, tickLength: 0 },
+            // Phones: a few level labels instead of a slanted crowd, and no axis titles (the legend names both lines).
+            xAxis: { categories: entries.map(([date]) => dayjs(date).format('DD MMM')), lineWidth: 0, tickLength: 0, labels: isMobile ? { rotation: 0, step: Math.max(1, Math.ceil(entries.length / 4)) } : undefined },
             yAxis: [
-                { min: 0, title: { text: t('usage.visits') }, allowDecimals: false, gridLineDashStyle: 'Dash' },
-                { min: 0, opposite: true, title: { text: t('usage.minutes') }, gridLineWidth: 0 },
+                { min: 0, title: { text: isMobile ? undefined : t('usage.visits') }, allowDecimals: false, gridLineDashStyle: 'Dash' },
+                { min: 0, opposite: true, title: { text: isMobile ? undefined : t('usage.minutes') }, gridLineWidth: 0 },
             ],
-            plotOptions: { areaspline: { marker: { radius: 3, symbol: 'circle' }, lineWidth: 2.5 } },
+            plotOptions: { areaspline: { marker: { enabled: !isMobile, radius: 3, symbol: 'circle' }, lineWidth: isMobile ? 2 : 2.5 } },
             series: [
                 { type: 'areaspline', name: t('usage.visits'), color: ACCENT, data: entries.map(([, total]) => total.visits), fillColor: { linearGradient: { x1: 0, y1: 0, x2: 0, y2: 1 }, stops: [[0, 'rgba(109, 93, 251, .32)'], [1, 'rgba(109, 93, 251, 0)']] } },
                 { type: 'areaspline', name: t('usage.minutes'), yAxis: 1, color: ACCENT_DEEP, fillColor: 'transparent', dashStyle: 'ShortDash', data: entries.map(([, total]) => Math.round(total.durationSeconds / 60)) },
             ],
         }
-    }, [filteredPageViews, t])
+    }, [filteredPageViews, isMobile, t])
 
     const roleChartOptions = useMemo<Highcharts.Options>(() => ({
         chart: { type: 'pie', height: 220, spacing: [0, 0, 0, 0] },
@@ -278,6 +289,43 @@ export const UsageAnalyticsPage = () => {
         </div>
     )
 
+    const activeFilters = [roleFilter, userFilter, routeFilter].filter((value) => value !== 'all').length
+    const resetFilters = () => { setRoleFilter('all'); setUserFilter('all'); setRouteFilter('all') }
+    const selectSize = isMobile ? 'large' as const : undefined
+    const roleSelect = <Select size={selectSize} value={roleFilter} onChange={setRoleFilter} options={[{ value: 'all', label: t('usage.allRoles') }, ...roleOptions]} aria-label={t('usage.role')} />
+    const userSelect = <Select size={selectSize} showSearch optionFilterProp="label" value={userFilter} onChange={setUserFilter} options={[{ value: 'all', label: t('usage.allUsers') }, ...userOptions]} aria-label={t('usage.user')} />
+    const routeSelect = <Select size={selectSize} showSearch optionFilterProp="label" value={routeFilter} onChange={setRouteFilter} options={[{ value: 'all', label: t('usage.allRoutes') }, ...routeOptions]} aria-label={t('usage.page')} />
+    const sectionSwitch = (
+        <Segmented className="usage-analytics-segments" block value={section} onChange={changeSection} options={[
+            { value: 'overview', label: t('usage.overview') },
+            { value: 'users', label: t('usage.users') },
+            { value: 'pages', label: t('usage.pages') },
+        ]} />
+    )
+    /** Phones: the full ranking as a list (no cards inside the card), a page at a time. */
+    const mobileRanking = <T extends { key: string, durationSeconds: number }>(rows: T[], render: (row: T, index: number) => { lead: ReactNode, title: string, hint?: string, meta: ReactNode }) => (
+        rows.length ? (
+            <>
+                <ol className="usage-rank-list">
+                    {rows.slice(0, mobileShown).map((row, index) => {
+                        const item = render(row, index)
+                        return (
+                            <li key={row.key}>
+                                {item.lead}
+                                <div className="usage-rank-copy">
+                                    <div className="usage-rank-top"><strong title={item.hint}>{item.title}</strong><b>{formatDuration(row.durationSeconds)}</b></div>
+                                    <div className="usage-rank-bar"><span style={{ width: `${Math.max(4, (row.durationSeconds / (rows[0].durationSeconds || 1)) * 100)}%` }} /></div>
+                                    <small>{item.meta}</small>
+                                </div>
+                            </li>
+                        )
+                    })}
+                </ol>
+                {mobileShown < rows.length && <Button block shape="round" className="usage-show-more" onClick={() => setMobileShown((count) => count + MOBILE_PAGE)}>{t('Show more ({count} left)', undefined, { count: rows.length - mobileShown })}</Button>}
+            </>
+        ) : <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description={t('usage.noData')} />
+    )
+
     return (
         <DashboardPage className="usage-analytics-page admin-overview">
             {error && <Alert type="error" showIcon message={error} className="usage-analytics-alert" />}
@@ -287,12 +335,37 @@ export const UsageAnalyticsPage = () => {
                 <Col xs={24} sm={12} xl={6}><AdminKpiTile onMobile compact loading={loading} icon={<TeamOutlined />} label={t('usage.activeNow')} value={activeSessions} visual={<span className="usage-live-pill"><i />{t('Live')}</span>} /></Col>
                 <Col xs={24} sm={12} xl={6}><AdminKpiTile compact loading={loading} icon={<BarChartOutlined />} label={t('usage.mostUsed')} value={topPage} visual={pageRows[0] ? <AdminShareRing size={44} value={pageRows[0].durationSeconds} total={totalPageSeconds} muted /> : undefined} /></Col>
             </Row>
-            <FilterBar primary={<><Select value={roleFilter} onChange={setRoleFilter} options={[{ value: 'all', label: t('usage.allRoles') }, ...roleOptions]} /><Select value={userFilter} onChange={setUserFilter} options={[{ value: 'all', label: t('usage.allUsers') }, ...userOptions]} /><Select value={routeFilter} onChange={setRouteFilter} options={[{ value: 'all', label: t('usage.allRoutes') }, ...routeOptions]} /><RangePicker value={dateRange} onChange={(value) => setDateRange(value as [Dayjs, Dayjs] | null)} /></>} />
-            <Segmented className="usage-analytics-segments" block value={section} onChange={setSection} options={[
-                { value: 'overview', label: t('usage.overview') },
-                { value: 'users', label: t('usage.users') },
-                { value: 'pages', label: t('usage.pages') },
-            ]} />
+            <TopbarSlot><DateRangeFilter allowAll value={dateRange} onChange={setDateRange} /></TopbarSlot>
+            {isMobile ? (
+                <div className="usage-mobile-bar">
+                    {sectionSwitch}
+                    <Badge count={activeFilters} size="small" offset={[-4, 4]}>
+                        <Button shape="circle" size="large" icon={<SlidersOutlined />} onClick={() => setFiltersOpen(true)} aria-label={t('common.filters')} />
+                    </Badge>
+                </div>
+            ) : (
+                <>
+                    <FilterBar compact primary={<>{roleSelect}{userSelect}{routeSelect}</>} />
+                    {sectionSwitch}
+                </>
+            )}
+            <ResponsiveModal
+                open={isMobile && filtersOpen}
+                title={t('common.filters')}
+                onClose={() => setFiltersOpen(false)}
+                className="admin-modal usage-filters-sheet"
+                destroyOnHidden={false}
+                footer={(
+                    <div className="usage-filters-footer">
+                        <Button shape="round" size="large" disabled={!activeFilters} onClick={resetFilters}>{t('Reset')}</Button>
+                        <Button shape="round" size="large" type="primary" onClick={() => setFiltersOpen(false)}>{t('common.applyFilters')}</Button>
+                    </div>
+                )}
+            >
+                <label className="usage-filter-field"><span>{t('usage.role')}</span>{roleSelect}</label>
+                <label className="usage-filter-field"><span>{t('usage.user')}</span>{userSelect}</label>
+                <label className="usage-filter-field"><span>{t('usage.page')}</span>{routeSelect}</label>
+            </ResponsiveModal>
 
             {section === 'overview' && <>
                 <Row gutter={[16, 16]}>
@@ -369,8 +442,13 @@ export const UsageAnalyticsPage = () => {
                     {userRows.length ? <ThemedHighcharts options={usersChartOptions} /> : <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} />}
                 </Card>
                 <Card className="admin-card usage-analytics-table-card" variant="borderless">
-                    {cardHead(t('usage.usersTable'))}
-                    <ResponsiveDataView
+                    {cardHead(t('usage.usersTable'), isMobile ? t('{count} users, ranked by logged-in time', undefined, { count: userRows.length }) : undefined)}
+                    {isMobile ? mobileRanking(userRows, (row) => ({
+                        lead: <Avatar size={36} className="usage-rank-avatar">{initialsOf(row.name)}</Avatar>,
+                        title: row.name,
+                        hint: row.email,
+                        meta: <><AdminRoleTag role={row.role} /> {t('{count} sessions', undefined, { count: row.sessions })} · {t('usage.lastSeen')} {dayjs(row.lastSeenAt).format('D MMM')}</>,
+                    })) : <ResponsiveDataView
                         rowKey="key"
                         rows={userRows}
                         emptyText={t('usage.noData')}
@@ -382,7 +460,7 @@ export const UsageAnalyticsPage = () => {
                             { title: t('usage.lastSeen'), dataIndex: 'lastSeenAt', key: 'lastSeenAt', render: (date) => dateFormatter.format(date) },
                         ]}
                         renderCard={(row) => <Space orientation="vertical"><Typography.Text strong>{row.name}</Typography.Text><Typography.Text type="secondary">{row.email}</Typography.Text><AdminRoleTag role={row.role} /><Typography.Text>{t('usage.loggedInTime')}: {formatDuration(row.durationSeconds)}</Typography.Text></Space>}
-                    />
+                    />}
                 </Card>
             </>}
 
@@ -392,8 +470,13 @@ export const UsageAnalyticsPage = () => {
                     {pageRows.length ? <ThemedHighcharts options={pagesChartOptions} /> : <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} />}
                 </Card>
                 <Card className="admin-card usage-analytics-table-card" variant="borderless">
-                    {cardHead(t('usage.pagesTable'))}
-                    <ResponsiveDataView
+                    {cardHead(t('usage.pagesTable'), isMobile ? t('{count} pages, ranked by time spent', undefined, { count: pageRows.length }) : undefined)}
+                    {isMobile ? mobileRanking(pageRows, (row, index) => ({
+                        lead: <span className="usage-rank-index">{index + 1}</span>,
+                        title: row.routeLabel,
+                        hint: row.path,
+                        meta: t('{visits} visits · {users} users', undefined, { visits: row.visits, users: row.users }),
+                    })) : <ResponsiveDataView
                         rowKey="key"
                         rows={pageRows}
                         emptyText={t('usage.noData')}
@@ -404,7 +487,7 @@ export const UsageAnalyticsPage = () => {
                             { title: t('usage.timeUsed'), dataIndex: 'durationSeconds', key: 'durationSeconds', render: formatDuration },
                         ]}
                         renderCard={(row) => <Space orientation="vertical"><Typography.Text strong>{row.routeLabel}</Typography.Text><Typography.Text type="secondary">{row.path}</Typography.Text><Typography.Text>{t('usage.visits')}: {row.visits}</Typography.Text><Typography.Text>{t('usage.timeUsed')}: {formatDuration(row.durationSeconds)}</Typography.Text></Space>}
-                    />
+                    />}
                 </Card>
             </>}
         </DashboardPage>

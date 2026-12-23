@@ -22,6 +22,7 @@ const DATE_RANGE_PRESETS: Preset[] = [
 ]
 
 const CUSTOM_KEY = 'custom'
+const ALL_KEY = 'all'
 
 /** The preset a range was picked from, if its days still match one. */
 const matchPreset = (value: DateRange) => DATE_RANGE_PRESETS.find((preset) => {
@@ -33,42 +34,53 @@ const formatRange = ([start, end]: DateRange) => start.isSame(end, 'year')
     ? `${start.format('D MMM')} – ${end.format('D MMM YYYY')}`
     : `${start.format('D MMM YYYY')} – ${end.format('D MMM YYYY')}`
 
+type Props =
+    | { value: DateRange; onChange: (range: DateRange) => void; allowAll?: false }
+    /** With allowAll, an "All time" option clears the range (null). */
+    | { value: DateRange | null; onChange: (range: DateRange | null) => void; allowAll: true }
+
 /**
  * A compact date-range control for the topbar: a dropdown of quick ranges,
  * plus "Custom range…" which opens a modal with a full range picker.
  */
-export const DateRangeFilter = ({ value, onChange }: { value: DateRange; onChange: (range: DateRange) => void }) => {
+export const DateRangeFilter = ({ value, onChange, allowAll }: Props) => {
+    const apply = onChange as (range: DateRange | null) => void
     const { t } = useLanguage()
     const isMobile = !Grid.useBreakpoint().md
     const [customOpen, setCustomOpen] = useState(false)
     const [draft, setDraft] = useState<DateRange | null>(null)
 
-    const active = matchPreset(value)
-    const label = active ? t(active.label) : formatRange(value)
+    const active = value ? matchPreset(value) : undefined
+    const label = !value ? t('All time') : active ? t(active.label) : formatRange(value)
 
     const items: MenuProps['items'] = [
+        ...(allowAll ? [{ key: ALL_KEY, label: t('All time'), extra: value ? undefined : <CheckOutlined /> }] : []),
         ...DATE_RANGE_PRESETS.map((preset) => ({
             key: preset.key,
             label: t(preset.label),
             extra: preset.key === active?.key ? <CheckOutlined /> : undefined,
         })),
         { type: 'divider' as const },
-        { key: CUSTOM_KEY, label: t('Custom range…'), icon: <CalendarOutlined />, extra: active ? undefined : <CheckOutlined /> },
+        { key: CUSTOM_KEY, label: t('Custom range…'), icon: <CalendarOutlined />, extra: value && !active ? <CheckOutlined /> : undefined },
     ]
 
     const onMenuClick: MenuProps['onClick'] = ({ key }) => {
+        if (key === ALL_KEY) {
+            apply(null)
+            return
+        }
         if (key === CUSTOM_KEY) {
             setDraft(value)
             setCustomOpen(true)
             return
         }
         const preset = DATE_RANGE_PRESETS.find((entry) => entry.key === key)
-        if (preset) onChange(preset.range())
+        if (preset) apply(preset.range())
     }
 
     const applyCustom = () => {
         if (!draft) return
-        onChange([draft[0].startOf('day'), draft[1].endOf('day')])
+        apply([draft[0].startOf('day'), draft[1].endOf('day')])
         setCustomOpen(false)
     }
 

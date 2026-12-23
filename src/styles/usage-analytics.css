@@ -54,3 +54,56 @@ html[data-theme='dark'] .usage-live-pill {
 @media (prefers-reduced-motion: reduce) {
   .usage-live-pill i { animation: none; }
 }
+
+/* Phones: the section switch and a Filters button share one full-width row (no filter card). */
+.usage-mobile-bar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 16px;
+}
+
+.usage-mobile-bar .usage-analytics-segments {
+  flex: 1;
+  min-width: 0;
+  margin-bottom: 0;
+}
+
+.usage-mobile-bar .ant-btn {
+  flex-shrink: 0;
+  background: var(--admin-card-bg);
+  border-color: var(--admin-card-border);
+}
+
+.usage-filter-field {
+  display: grid;
+  gap: 6px;
+  margin-bottom: 14px;
+}
+
+.usage-filter-field > span {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--admin-ink);
+}
+
+.usage-filter-field .ant-select { width: 100%; }
+
+.usage-filters-footer {
+  display: grid;
+  grid-template-columns: 1fr 1.4fr;
+  gap: 10px;
+  width: 100%;
+}
+
+.usage-filters-footer .ant-btn { width: 100%; }
+
+.usage-show-more { margin-top: 14px; }
+
+/* The rank list's meta line holds a role tag and text side by side. */
+.usage-analytics-page .usage-rank-copy small {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 6px;
+}
