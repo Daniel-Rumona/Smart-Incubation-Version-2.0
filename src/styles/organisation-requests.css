@@ -1,0 +1,170 @@
+/* Organisation requests (OrganisationRequestsPage.tsx). Tiles, avatar and the details sheet reuse user-management.css. */
+
+.org-requests-page {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.org-requests-head h2.ant-typography {
+  margin: 0 0 4px;
+}
+
+.org-requests-head .ant-typography:last-child {
+  margin: 0;
+  max-width: 640px;
+}
+
+.org-requests-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+.org-requests-status.ant-segmented {
+  padding: 4px;
+  border-radius: 12px;
+}
+
+.org-requests-seg {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.org-requests-seg b {
+  min-width: 20px;
+  padding: 0 6px;
+  border-radius: 999px;
+  font-size: 11.5px;
+  line-height: 18px;
+  text-align: center;
+  background: var(--admin-track, rgba(100, 116, 139, .14));
+  color: var(--admin-muted);
+}
+
+.ant-segmented-item-selected .org-requests-seg b {
+  background: var(--admin-accent-soft);
+  color: var(--admin-accent);
+}
+
+/* Dark mode fills the selected segment with the accent, so the count goes light on it. */
+html[data-theme='dark'] .ant-segmented-item-selected .org-requests-seg b {
+  background: rgba(255, 255, 255, .22);
+  color: #fff;
+}
+
+.org-requests-search {
+  flex: 1 1 260px;
+  max-width: 420px;
+  margin-left: auto;
+}
+
+/* Status pill: amber for waiting, green approved, red rejected. */
+.org-request-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+  padding: 3px 10px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.org-request-pill i {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.org-request-pill.is-pending { color: #b45309; background: rgba(217, 119, 6, .12); }
+.org-request-pill.is-approved { color: #15803d; background: rgba(21, 128, 61, .1); }
+.org-request-pill.is-rejected { color: #dc2626; background: rgba(220, 38, 38, .1); }
+
+html[data-theme='dark'] .org-request-pill.is-pending { color: #fbbf24; background: rgba(251, 191, 36, .14); }
+html[data-theme='dark'] .org-request-pill.is-approved { color: #4ade80; background: rgba(74, 222, 128, .12); }
+html[data-theme='dark'] .org-request-pill.is-rejected { color: #f87171; background: rgba(248, 113, 113, .14); }
+
+/* Phone list */
+.org-request-list {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.user-tile.org-request-tile {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 12px;
+}
+
+.org-request-tile-top {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+.org-request-tile-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.org-request-tile-actions .ant-btn {
+  height: 40px;
+  border-radius: 999px;
+}
+
+/* Desktop table */
+.org-requests-table.ant-card .ant-card-body {
+  padding: 8px 8px 4px;
+}
+
+.org-request-row {
+  cursor: pointer;
+}
+
+@media (max-width: 767px) {
+  .org-requests-head h2.ant-typography {
+    font-size: 24px;
+  }
+
+  .org-requests-status.ant-segmented {
+    width: 100%;
+  }
+
+  .org-requests-status .ant-segmented-item {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .org-requests-status .ant-segmented-item-label {
+    padding: 0 4px;
+  }
+
+  .org-requests-seg {
+    flex-direction: column;
+    gap: 2px;
+    padding: 4px 0;
+    line-height: 1.2;
+    font-size: 12.5px;
+  }
+
+  .org-requests-search {
+    flex-basis: 100%;
+    max-width: none;
+    margin-left: 0;
+  }
+
+  .org-requests-search.ant-input-affix-wrapper {
+    height: 44px;
+    border-radius: 14px;
+  }
+}
