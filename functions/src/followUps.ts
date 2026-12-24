@@ -2,6 +2,7 @@ import { FieldValue, type Firestore } from 'firebase-admin/firestore'
 import { canReceiveWhatsAppAlerts } from './whatsappConsent.js'
 import { companyHasFeature } from './entitlements.js'
 import { alertPlainText, shortDate, type AlertParts } from './alertMessages.js'
+import { calendarReader, workingStatus } from './workingTime.js'
 
 /*
  * Follow-up outcome checks for completed interventions.
@@ -137,9 +138,14 @@ export type FollowUpReminderDeps = {
   dryRun?: boolean
   force?: boolean
   companyCode?: string
+  /**
+   * Send whatever the company's working hours (workingTime.ts). Without it, a company that is closed now (a public
+   * holiday, a closed period, a day off, or before it opens) is skipped and picked up on a later run.
+   */
+  ignoreWorkingTime?: boolean
 }
 
-export type FollowUpReminderResult = { facilitators: number, notified: number, skippedAlreadySent: number, items: number, dryRun: boolean }
+export type FollowUpReminderResult = { facilitators: number, notified: number, skippedAlreadySent: number, closed: number, items: number, dryRun: boolean }
 
 const whatsappNumbers = (user: Record<string, unknown>) => {
   const listed = Array.isArray(user.whatsappPhoneNumbers) ? user.whatsappPhoneNumbers.map(String) : []
@@ -170,10 +176,15 @@ export async function runFollowUpReminders(deps: FollowUpReminderDeps): Promise<
     byAssignee.set(assigneeId, entry)
   })
 
-  const result: FollowUpReminderResult = { facilitators: byAssignee.size, notified: 0, skippedAlreadySent: 0, items: 0, dryRun: Boolean(deps.dryRun) }
+  const result: FollowUpReminderResult = { facilitators: byAssignee.size, notified: 0, skippedAlreadySent: 0, closed: 0, items: 0, dryRun: Boolean(deps.dryRun) }
+  const calendarFor = calendarReader(db)
   const day = now.toISOString().slice(0, 10)
 
   for (const [assigneeId, { companyCode, items }] of byAssignee) {
+    if (!deps.ignoreWorkingTime && !workingStatus(await calendarFor(companyCode), now).open) {
+      result.closed += 1
+      continue
+    }
     result.items += items.length
     if (deps.dryRun) continue
     const userSnapshot = await db.collection('users').doc(assigneeId).get()

@@ -2,6 +2,7 @@ import { FieldValue, Timestamp, type Firestore } from 'firebase-admin/firestore'
 import { canReceiveWhatsAppAlerts } from './whatsappConsent.js'
 import { companyHasFeature } from './entitlements.js'
 import { alertPlainText, type AlertParts } from './alertMessages.js'
+import { calendarReader, workingStatus } from './workingTime.js'
 
 /*
  * Daily overdue / near-due intervention digest for operations staff.
@@ -26,7 +27,7 @@ export type DigestTemplate = { subject: string, text: string, html: string }
 export type DigestDeps = {
   db: Firestore
   appUrl: string
-  sendEmail: (to: string, template: DigestTemplate) => Promise<'queued' | 'suppressed' | 'invalid'>
+  sendEmail: (to: string, template: DigestTemplate, companyCode: string) => Promise<'queued' | 'suppressed' | 'invalid'>
   sendWhatsApp: (phone: string, text: string, parts?: AlertParts) => Promise<boolean>
   now?: Date
   dueSoonDays?: number
@@ -35,6 +36,11 @@ export type DigestDeps = {
   force?: boolean
   /** Only this company (used when a non-platform admin triggers the run manually). */
   companyCode?: string
+  /**
+   * Send whatever the company's working hours (workingTime.ts). Without it, a company that is closed now (a public
+   * holiday, a closed period, a day off, or before it opens) is skipped and picked up on a later run.
+   */
+  ignoreWorkingTime?: boolean
 }
 
 type Item = {
@@ -55,6 +61,8 @@ export type DigestResult = {
   skippedAlreadySent: number
   overdueItems: number
   dueSoonItems: number
+  /** Companies not working right now, left for a later run. */
+  closedCompanies: number
   dryRun: boolean
 }
 
@@ -161,9 +169,14 @@ export async function runInterventionDeadlineDigest(deps: DigestDeps): Promise<D
     byCompany.set(companyCode, [...(byCompany.get(companyCode) || []), item])
   })
 
-  const result: DigestResult = { companies: byCompany.size, recipients: 0, notified: 0, skippedAlreadySent: 0, overdueItems: 0, dueSoonItems: 0, dryRun: Boolean(deps.dryRun) }
+  const result: DigestResult = { companies: byCompany.size, recipients: 0, notified: 0, skippedAlreadySent: 0, overdueItems: 0, dueSoonItems: 0, closedCompanies: 0, dryRun: Boolean(deps.dryRun) }
+  const calendarFor = calendarReader(db)
 
   for (const [companyCode, companyItems] of byCompany) {
+    if (!deps.ignoreWorkingTime && !workingStatus(await calendarFor(companyCode), now).open) {
+      result.closedCompanies += 1
+      continue
+    }
     const usersSnapshot = await db.collection('users').where('companyCode', '==', companyCode).get()
     const recipients = usersSnapshot.docs.filter(row => {
       const data = row.data()
@@ -219,7 +232,7 @@ export async function runInterventionDeadlineDigest(deps: DigestDeps): Promise<D
       const email = normalize(user.email)
       if (email) {
         try {
-          channels.email = await deps.sendEmail(email, buildEmail(String(user.name || user.displayName || email), overdue, dueSoon, top, link))
+          channels.email = await deps.sendEmail(email, buildEmail(String(user.name || user.displayName || email), overdue, dueSoon, top, link), companyCode)
         } catch {
           channels.email = 'failed'
         }

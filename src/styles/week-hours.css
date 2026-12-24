@@ -14,3 +14,18 @@
   .week-hours-row { grid-template-columns: auto minmax(0, 1fr); }
   .week-hours-row > :last-child { grid-column: 2; }
 }
+
+/* Public holidays and closed periods, under the weekly hours. */
+.company-closures { display: grid; gap: 12px; margin-top: 16px; }
+.company-closures-block { display: grid; gap: 6px; padding: 12px 14px; border-radius: 14px; background: var(--ant-color-fill-quaternary); }
+.company-closures-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.company-closures-row > span { display: grid; gap: 2px; min-width: 0; }
+.company-closures-hint { font-size: 12.5px; line-height: 1.4; }
+.company-closures-period { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr) auto; gap: 8px; align-items: center; margin-top: 4px; }
+.company-closures-add { justify-self: start; margin-top: 4px; }
+.week-hours-note { display: block; margin-top: 14px; font-size: 12.5px; }
+
+@media (max-width: 480px) {
+  .company-closures-period { grid-template-columns: minmax(0, 1fr) auto; }
+  .company-closures-period > .ant-picker { grid-column: 1 / -1; width: 100%; }
+}

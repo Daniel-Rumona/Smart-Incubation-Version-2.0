@@ -14,6 +14,7 @@ import { acceptPlan, MarketplaceError, notifyChange, nudgeUnanswered, type Marke
 import { AvailableWorkError, claimAvailableWork, listAvailableWork } from './availableWork.js'
 import { FunderComplianceError, funderComplianceSummary } from './funderCompliance.js'
 import { runSmeCheckbackAsks } from './smeCheckbacks.js'
+import { calendarReader, isWorkingDay, workingStatus, PLATFORM_CALENDAR } from './workingTime.js'
 import { DirectorSetupError, completeDirectorSetup, setDirectorTeamSize } from './directorSetup.js'
 import { REGISTRATION_NOTIFY_EMAIL, isOrganisationStaff, notifyCompletedRegistration, notifyFirstOrganisationStaff, requestOrganisationAccess, reviewOrganisationAccess } from './organisationAccess.js'
 import {
@@ -102,6 +103,8 @@ type MailRecord = {
     html?: string
   }
   source?: string
+  /** The company the mail is for: it waits for that company's working days (workingTime.ts). */
+  companyCode?: string
 }
 
 type PlatformUserPayload = {
@@ -467,11 +470,13 @@ async function queueTemplateMail(input: {
   to: string
   source: string
   template: { subject: string, text: string, html: string }
+  companyCode?: string
 }) {
   return getFirestore().collection('mail').add({
     to: [normalizeEmail(input.to)],
     message: input.template,
     source: input.source,
+    ...(input.companyCode ? { companyCode: input.companyCode } : {}),
     createdAt: FieldValue.serverTimestamp(),
   })
 }
@@ -1030,8 +1035,9 @@ async function proxyAiEndpoint(path: string, request: Request) {
 }
 
 /**
- * No email goes out on Saturday or Sunday (South African time). Mail queued then is held and sent on Monday
- * morning by releaseWeekendMail, except:
+ * No email goes out on a day off: a weekend or a South African public holiday, or for mail tagged with a company,
+ * that company's own days off and closed periods (workingTime.ts). Mail queued then is held and sent on the next
+ * working morning by releaseWeekendMail, except:
  * - account access (password resets, verification, new-account set-password links), which goes now: those links
  *   expire and the person is locked out until they arrive;
  * - daily digests, which are dropped: Monday's run covers the same ground, so held copies would only pile up.
@@ -1048,19 +1054,24 @@ const WEEKEND_SEND_ANYWAY_SOURCES = new Set([
 ])
 const WEEKEND_DROP_SOURCES = new Set(['interventionDeadlineDigest'])
 
-const isSouthAfricanWeekend = (at = new Date()) => {
-  const weekday = new Intl.DateTimeFormat('en-US', { timeZone: 'Africa/Johannesburg', weekday: 'short' }).format(at)
-  return weekday === 'Sat' || weekday === 'Sun'
-}
+const HOLD_REASONS = { public_holiday: 'holiday_hold', closed_period: 'closed_period_hold', closed_day: 'weekend_hold' } as const
+
+const mailCalendar = (db: FirebaseFirestore.Firestore, data: MailRecord) =>
+  data.companyCode ? calendarReader(db)(data.companyCode) : Promise.resolve(PLATFORM_CALENDAR)
 
 async function holdWeekendMail(mailId: string, data: MailRecord) {
   const source = String(data.source || 'mail')
-  if (WEEKEND_SEND_ANYWAY_SOURCES.has(source) || !isSouthAfricanWeekend()) return false
+  if (WEEKEND_SEND_ANYWAY_SOURCES.has(source)) return false
+  const db = getFirestore()
+  const now = new Date()
+  const calendar = await mailCalendar(db, data)
+  if (isWorkingDay(calendar, now)) return false
+  const closed = workingStatus(calendar, now)
+  const holdReason = !closed.open && closed.reason in HOLD_REASONS ? HOLD_REASONS[closed.reason as keyof typeof HOLD_REASONS] : 'weekend_hold'
 
   const dropped = WEEKEND_DROP_SOURCES.has(source)
   const status = dropped ? 'skipped' : 'held'
-  const reason = dropped ? 'weekend_digest_dropped' : 'weekend_hold'
-  const db = getFirestore()
+  const reason = dropped ? 'weekend_digest_dropped' : holdReason
   await db.collection('mail').doc(mailId).set(
     { delivery: { status, reason, [dropped ? 'skippedAt' : 'heldAt']: FieldValue.serverTimestamp() } },
     { merge: true },
@@ -1105,13 +1116,21 @@ export const sendQueuedMail = onDocumentCreated(
   },
 )
 
-/** Monday 07:00 South African time: send the mail held over the weekend, oldest first. */
+/**
+ * Every morning at 07:00 South African time: send the mail held over a weekend, public holiday or closed period,
+ * oldest first, once its company (or, for mail without one, the platform) is working again. The rest stays held.
+ */
 export const releaseWeekendMail = onSchedule(
-  { schedule: '0 7 * * 1', timeZone: 'Africa/Johannesburg', region, timeoutSeconds: 540 },
+  { schedule: '0 7 * * *', timeZone: 'Africa/Johannesburg', region, timeoutSeconds: 540 },
   async () => {
     const db = getFirestore()
+    const now = new Date()
     const held = await db.collection('mail').where('delivery.status', '==', 'held').get()
-    const docs = held.docs.sort((a, b) => (a.get('createdAt')?.toMillis?.() || 0) - (b.get('createdAt')?.toMillis?.() || 0))
+    const ready = []
+    for (const doc of held.docs) {
+      if (isWorkingDay(await mailCalendar(db, doc.data() as MailRecord), now)) ready.push(doc)
+    }
+    const docs = ready.sort((a, b) => (a.get('createdAt')?.toMillis?.() || 0) - (b.get('createdAt')?.toMillis?.() || 0))
     let sent = 0
     let failed = 0
     for (const doc of docs) {
@@ -1126,7 +1145,7 @@ export const releaseWeekendMail = onSchedule(
         )
       }
     }
-    console.log('[releaseWeekendMail]', { held: docs.length, sent, failed })
+    console.log('[releaseWeekendMail]', { held: held.size, due: docs.length, sent, failed })
   },
 )
 
@@ -3575,11 +3594,11 @@ export const sendComplianceDocumentUploadReminders = onRequest({ region }, (requ
 const buildDeadlineDigestDeps = (overrides: Partial<DigestDeps> = {}): DigestDeps => ({
   db: getFirestore(),
   appUrl: getAppBaseUrl(),
-  sendEmail: async (to, template) => {
+  sendEmail: async (to, template, companyCode) => {
     const email = normalizeEmail(to)
     if (!isValidEmail(email)) return 'invalid'
     if (await getSuppressedEmail(email)) return 'suppressed'
-    await queueTemplateMail({ to: email, source: 'interventionDeadlineDigest', template })
+    await queueTemplateMail({ to: email, source: 'interventionDeadlineDigest', template, companyCode })
     return 'queued'
   },
   sendWhatsApp: sendWhatsAppAlert,
@@ -3587,20 +3606,26 @@ const buildDeadlineDigestDeps = (overrides: Partial<DigestDeps> = {}): DigestDep
 })
 
 /**
- * Every morning (05:15 UTC): nudge facilitators whose completed interventions are due a follow-up outcome check,
- * then ask the SMEs for their own check-back on the same rounds (in the app, and on WhatsApp where they opted in).
+ * Each working day: nudge facilitators whose completed interventions are due a follow-up outcome check, then ask
+ * the SMEs for their own check-back on the same rounds (in the app, and on WhatsApp where they opted in).
+ * Runs every hour from 06:15 to 17:15 South African time; each company is handled on the first run after it opens,
+ * and not at all on its days off, public holidays or closed periods (workingTime.ts). Repeat runs send nothing twice.
  */
 export const notifyInterventionFollowUps = onSchedule(
-  { schedule: '15 5 * * *', timeZone: 'Etc/UTC', region, timeoutSeconds: 300 },
+  { schedule: '15 6-17 * * *', timeZone: 'Africa/Johannesburg', region, timeoutSeconds: 300 },
   async () => {
     await runFollowUpReminders({ db: getFirestore(), appUrl: getAppBaseUrl(), sendWhatsApp: sendWhatsAppAlert })
     await runSmeCheckbackAsks({ db: getFirestore(), sendCheckbackTemplate: sendSmeCheckbackTemplate, sendWhatsAppAlert })
   },
 )
 
-/** Every morning (05:00 UTC, 07:00 in South Africa): tell operations about overdue and near-due interventions. */
+/**
+ * Each working day: tell operations about overdue and near-due interventions. Runs every hour from 06:00 to 17:00
+ * South African time; each company gets its digest on the first run after it opens (07:00 when it has set no hours),
+ * and none on its days off, public holidays or closed periods (workingTime.ts). One digest per person per day.
+ */
 export const notifyInterventionDeadlines = onSchedule(
-  { schedule: '0 5 * * *', timeZone: 'Etc/UTC', region, timeoutSeconds: 300 },
+  { schedule: '0 6-17 * * *', timeZone: 'Africa/Johannesburg', region, timeoutSeconds: 300 },
   async () => {
     await runInterventionDeadlineDigest(buildDeadlineDigestDeps())
   },
@@ -3608,7 +3633,7 @@ export const notifyInterventionDeadlines = onSchedule(
 
 /**
  * Manual trigger for the same digest (POST, signed-in operations / project admin / admin). Body options:
- * { dryRun: true } to count without sending, { force: true } to resend today's digest.
+ * { dryRun: true } to count without sending, { force: true } to resend today's digest, even on a day off.
  * Non-platform users only ever run it for their own company.
  */
 export const runInterventionDeadlineDigestNow = onRequest({ region, timeoutSeconds: 300 }, (request, response) => {
@@ -3623,6 +3648,7 @@ export const runInterventionDeadlineDigestNow = onRequest({ region, timeoutSecon
       const result = await runInterventionDeadlineDigest(buildDeadlineDigestDeps({
         dryRun: body.dryRun === true,
         force: body.force === true,
+        ignoreWorkingTime: body.force === true,
         ...(manager.isPlatformAdmin ? {} : { companyCode: manager.companyCode }),
       }))
       jsonResponse(response, 200, { ok: true, ...result })

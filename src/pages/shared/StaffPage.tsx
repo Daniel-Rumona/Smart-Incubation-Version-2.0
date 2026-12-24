@@ -2,7 +2,9 @@ import { Alert, App, Avatar, Button, Card, Col, Dropdown, Form, Input, Row, Segm
 import { AimOutlined, ArrowLeftOutlined, ArrowRightOutlined, CheckCircleOutlined, ClockCircleOutlined, DeleteOutlined, EditOutlined, LockOutlined, MoreOutlined, PlusOutlined, ReloadOutlined, SearchOutlined, StopOutlined, TeamOutlined, UserSwitchOutlined, WhatsAppOutlined } from '@ant-design/icons'
 import ResponsiveModal from '@/components/shared/ResponsiveModal'
 import { WeekHoursEditor } from '@/components/shared/WeekHoursEditor'
-import { areasFor, coversAllAreas, listCompanyAreasOfSupport, saveConsultantWork, saveOperatingHours, saveRequireConsultantAcceptance, useCompanyWorkSettingsState, type CompanyWorkSettings, type WorkWindow } from '@/services/companyWorkSettingsService'
+import { CompanyClosuresEditor } from '@/components/shared/CompanyClosuresEditor'
+import { areasFor, coversAllAreas, listCompanyAreasOfSupport, saveCompanyCalendar, saveConsultantWork, saveRequireConsultantAcceptance, useCompanyWorkSettingsState, type CompanyCalendar, type CompanyWorkSettings, type WorkWindow } from '@/services/companyWorkSettingsService'
+import dayjs from 'dayjs'
 import { useEffect, useMemo, useState } from 'react'
 import { countryFromPhone, providersForCountry } from '@/config/phoneProviders'
 import '@/styles/staff-modal.css'
@@ -164,7 +166,7 @@ export const StaffPage = () => {
     const [companyAreas, setCompanyAreas] = useState<string[]>([])
     const [hoursOpen, setHoursOpen] = useState(false)
     // Drafts stay undefined until the manager changes something, so they always start from the loaded settings.
-    const [hoursDraft, setHoursDraft] = useState<WorkWindow[]>()
+    const [hoursDraft, setHoursDraft] = useState<CompanyCalendar>()
     const [workDraft, setWorkDraft] = useState<WorkDraft>()
     const [savingHours, setSavingHours] = useState(false)
 
@@ -172,7 +174,16 @@ export const StaffPage = () => {
         if (user?.companyCode) void listCompanyAreasOfSupport(user.companyCode).then(setCompanyAreas).catch(() => setCompanyAreas([]))
     }, [user?.companyCode])
 
-    const operatingHours = hoursDraft ?? workSettings?.operatingHours ?? []
+    const savedCalendar: CompanyCalendar = {
+        operatingHours: workSettings?.operatingHours ?? [],
+        worksPublicHolidays: workSettings?.worksPublicHolidays ?? false,
+        closedPeriods: workSettings?.closedPeriods ?? [],
+    }
+    const calendar = hoursDraft ?? savedCalendar
+    const updateCalendar = (patch: Partial<CompanyCalendar>) => setHoursDraft({ ...calendar, ...patch })
+    const today = new Date().toISOString().slice(0, 10)
+    // Closed periods still to come, for the strip; past ones are dropped when the hours are next saved.
+    const upcomingClosures = savedCalendar.closedPeriods.filter((period) => period.to >= today).sort((left, right) => left.from.localeCompare(right.from))
     const work = workDraft ?? savedWork(workSettings, editing?.id)
     const workChanged = workDraft !== undefined && !sameWork(workDraft, savedWork(workSettings, editing?.id))
     const updateWork = (patch: Partial<WorkDraft>) => setWorkDraft({ ...work, ...patch })
@@ -210,8 +221,8 @@ export const StaffPage = () => {
         if (!user || !workReady || hoursDraft === undefined) return
         try {
             setSavingHours(true)
-            await saveOperatingHours(user, hoursDraft)
-            message.success(t('Operating hours saved.'))
+            await saveCompanyCalendar(user, { ...hoursDraft, closedPeriods: hoursDraft.closedPeriods.filter((period) => period.to >= today) })
+            message.success(t('Working hours saved.'))
             setHoursOpen(false)
         } catch {
             message.error(t('The operating hours could not be saved.'))
@@ -566,7 +577,17 @@ export const StaffPage = () => {
                     <span className="staff-hours-value">
                         {workStatus === 'error'
                             ? workLoadError
-                            : !workReady ? <Skeleton.Input active size="small" /> : workSettings.operatingHours.length ? hoursSummary(workSettings.operatingHours) : <Typography.Text type="secondary">{t('Not set yet')}</Typography.Text>}
+                            : !workReady ? <Skeleton.Input active size="small" /> : (
+                                <span className="staff-hours-lines">
+                                    <span>{workSettings.operatingHours.length ? hoursSummary(workSettings.operatingHours) : <Typography.Text type="secondary">{t('Not set yet: Monday to Friday is assumed')}</Typography.Text>}</span>
+                                    <Typography.Text type="secondary" className="staff-hours-hint">
+                                        {[
+                                            workSettings.worksPublicHolidays ? t('Works public holidays') : t('Closed on public holidays'),
+                                            ...upcomingClosures.slice(0, 2).map((period) => t('Closed {from} to {to}', undefined, { from: dayjs(period.from).format('D MMM'), to: dayjs(period.to).format('D MMM') }) + (period.label ? ` (${period.label})` : '')),
+                                        ].join(' · ')}
+                                    </Typography.Text>
+                                </span>
+                            )}
                     </span>
                     <Button onClick={openOperatingHours} disabled={!workReady}>{t('Edit hours')}</Button>
                 </div>
@@ -737,13 +758,19 @@ export const StaffPage = () => {
             <ResponsiveModal
                 open={hoursOpen}
                 onClose={() => setHoursOpen(false)}
-                title={t('Operating hours')}
+                title={t('Working hours and days off')}
                 width={520}
                 centered
                 footer={<div className="staff-modal-footer"><Button type="primary" loading={savingHours} disabled={!workReady || hoursDraft === undefined} onClick={() => void saveHours()}>{t('Save')}</Button></div>}
             >
                 <Typography.Paragraph type="secondary">{t('The hours your consultants work, unless you give one of them their own. Appointments booked outside them show a warning.')}</Typography.Paragraph>
-                {workStatus === 'error' ? workLoadError : workReady ? <WeekHoursEditor value={operatingHours} onChange={setHoursDraft} /> : <Skeleton active paragraph={{ rows: 5 }} />}
+                {workStatus === 'error' ? workLoadError : workReady ? (
+                    <>
+                        <WeekHoursEditor value={calendar.operatingHours} onChange={(operatingHours) => updateCalendar({ operatingHours })} />
+                        <CompanyClosuresEditor worksPublicHolidays={calendar.worksPublicHolidays} closedPeriods={calendar.closedPeriods} onChange={updateCalendar} />
+                        <Typography.Text type="secondary" className="week-hours-note">{t('Digests, reminders and WhatsApp check-backs go out once you open on a working day, never on days you are closed.')}</Typography.Text>
+                    </>
+                ) : <Skeleton active paragraph={{ rows: 5 }} />}
             </ResponsiveModal>
         </DashboardPage>
     )

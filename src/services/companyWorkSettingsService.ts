@@ -6,7 +6,9 @@ import { PLATFORM_OWNER_CODE } from '@/services/companiesService'
 
 /**
  * How a company's consultants work, set by its project admins and operations (never by the consultant):
- *  - operating hours for the whole company;
+ *  - operating hours for the whole company, whether it works on public holidays, and the dates it is closed (a year-end
+ *    shutdown, say). Automatic digests, reminders and check-backs only go out while the company is working
+ *    (functions/src/workingTime.ts);
  *  - whether company consultants must accept new work before it starts (off unless the company turns it on);
  *  - per consultant, their areas of support (picked from the company's own, or all of them) and, if they keep different
  *    hours, their own week. A consultant without their own hours works the company's.
@@ -16,9 +18,20 @@ import { PLATFORM_OWNER_CODE } from '@/services/companiesService'
 export type WorkWindow = { dayOfWeek: number; startTime: string; endTime: string }
 // allAreas: operations chose "All areas". Without it, a consultant with no areas picks up no work (Available work).
 export type ConsultantWork = { areasOfSupport?: string[]; allAreas?: boolean; hours?: WorkWindow[] | null }
-export type CompanyWorkSettings = { companyCode: string; operatingHours: WorkWindow[]; consultants: Record<string, ConsultantWork>; requireConsultantAcceptance: boolean }
+/** Dates the company is closed, inclusive, as YYYY-MM-DD. */
+export type ClosedPeriod = { from: string; to: string; label?: string }
+export type CompanyWorkSettings = {
+    companyCode: string
+    operatingHours: WorkWindow[]
+    /** Off unless the company turns it on: no automatic messages on South African public holidays. */
+    worksPublicHolidays: boolean
+    closedPeriods: ClosedPeriod[]
+    consultants: Record<string, ConsultantWork>
+    requireConsultantAcceptance: boolean
+}
 
-const empty = (companyCode: string): CompanyWorkSettings => ({ companyCode, operatingHours: [], consultants: {}, requireConsultantAcceptance: false })
+const empty = (companyCode: string): CompanyWorkSettings => ({ companyCode, operatingHours: [], worksPublicHolidays: false, closedPeriods: [], consultants: {}, requireConsultantAcceptance: false })
+const isDate = (value: unknown) => typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value)
 
 export const canManageWorkSettings = (role?: string) => ['projectadmin', 'projectmanager', 'operations', 'systemadmin'].includes(String(role || ''))
 
@@ -30,6 +43,8 @@ export const getCompanyWorkSettings = async (companyCode: string): Promise<Compa
     return {
         companyCode,
         operatingHours: Array.isArray(data.operatingHours) ? data.operatingHours as WorkWindow[] : [],
+        worksPublicHolidays: data.worksPublicHolidays === true,
+        closedPeriods: Array.isArray(data.closedPeriods) ? (data.closedPeriods as ClosedPeriod[]).filter((period) => isDate(period?.from) && isDate(period?.to)) : [],
         consultants: (data.consultants as Record<string, ConsultantWork>) || {},
         requireConsultantAcceptance: data.requireConsultantAcceptance === true,
     }
@@ -45,7 +60,13 @@ const write = async (user: FullIdentity, fields: Record<string, unknown>) => {
     changed.dispatchEvent(new Event('change'))
 }
 
-export const saveOperatingHours = (user: FullIdentity, operatingHours: WorkWindow[]) => write(user, { operatingHours })
+export type CompanyCalendar = Pick<CompanyWorkSettings, 'operatingHours' | 'worksPublicHolidays' | 'closedPeriods'>
+
+export const saveCompanyCalendar = (user: FullIdentity, calendar: CompanyCalendar) => write(user, {
+    operatingHours: calendar.operatingHours,
+    worksPublicHolidays: calendar.worksPublicHolidays,
+    closedPeriods: calendar.closedPeriods.map(({ from, to, label }) => ({ from, to, ...(label?.trim() ? { label: label.trim() } : {}) })),
+})
 
 /** hours: null means "works the company's operating hours". */
 export const saveConsultantWork = (user: FullIdentity, consultantUid: string, work: { areasOfSupport: string[]; allAreas: boolean; hours: WorkWindow[] | null }) =>

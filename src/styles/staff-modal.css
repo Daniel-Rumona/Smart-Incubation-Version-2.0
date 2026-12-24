@@ -102,3 +102,4 @@
 }
 .staff-hours-strip .staff-hours-value { display: grid; gap: 1px; }
 .staff-hours-hint { font-size: 12.5px; line-height: 1.4; }
+.staff-hours-lines { display: grid; gap: 1px; }

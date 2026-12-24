@@ -2,6 +2,7 @@ import { FieldValue, type Firestore } from 'firebase-admin/firestore'
 import { canReceiveWhatsAppAlerts } from './whatsappConsent.js'
 import { companyHasFeature } from './entitlements.js'
 import type { AlertParts } from './alertMessages.js'
+import { calendarReader, workingStatus } from './workingTime.js'
 
 /*
  * The SME's own check-back on an intervention's outcome, next to the facilitator's (followUps.ts).
@@ -151,9 +152,14 @@ export type SmeCheckbackAskDeps = {
   now?: Date
   dryRun?: boolean
   companyCode?: string
+  /**
+   * Send whatever the company's working hours (workingTime.ts). Without it, a company that is closed now (a public
+   * holiday, a closed period, a day off, or before it opens) is skipped and picked up on a later run.
+   */
+  ignoreWorkingTime?: boolean
 }
 
-export type SmeCheckbackAskResult = { eligible: number, asked: number, inApp: number, whatsapp: number, skipped: number, dryRun: boolean }
+export type SmeCheckbackAskResult = { eligible: number, asked: number, inApp: number, whatsapp: number, skipped: number, closed: number, dryRun: boolean }
 
 export const whatsappNumbers = (user: Record<string, unknown>) => {
   const listed = Array.isArray(user.whatsappPhoneNumbers) ? user.whatsappPhoneNumbers.map(String) : []
@@ -191,7 +197,8 @@ export async function runSmeCheckbackAsks(deps: SmeCheckbackAskDeps): Promise<Sm
   if (deps.companyCode) query = query.where('companyCode', '==', deps.companyCode)
   const snapshot = await query.get()
 
-  const result: SmeCheckbackAskResult = { eligible: 0, asked: 0, inApp: 0, whatsapp: 0, skipped: 0, dryRun: Boolean(deps.dryRun) }
+  const result: SmeCheckbackAskResult = { eligible: 0, asked: 0, inApp: 0, whatsapp: 0, skipped: 0, closed: 0, dryRun: Boolean(deps.dryRun) }
+  const calendarFor = calendarReader(db)
   for (const row of snapshot.docs) {
     const data = row.data()
     if (data.participantDiscontinuedAt) continue
@@ -205,6 +212,10 @@ export async function runSmeCheckbackAsks(deps: SmeCheckbackAskDeps): Promise<Sm
     const count = sameRound ? Number(ask.count || 0) : 0
     if (sameRound && (count >= MAX_ASKS_PER_ROUND || (lastAskedAt && now.getTime() - lastAskedAt.getTime() < SME_REMINDER_DAYS * DAY_MS))) {
       result.skipped += 1
+      continue
+    }
+    if (!deps.ignoreWorkingTime && !workingStatus(await calendarFor(item.companyCode), now).open) {
+      result.closed += 1
       continue
     }
     if (deps.dryRun) continue
