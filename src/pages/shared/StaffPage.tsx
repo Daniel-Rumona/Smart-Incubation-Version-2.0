@@ -1,9 +1,11 @@
 import { Alert, App, Avatar, Button, Card, Col, Dropdown, Form, Input, Row, Segmented, Select, Skeleton, Space, Switch, Tag, Tooltip, Typography, type MenuProps, type TableProps } from 'antd'
-import { AimOutlined, ArrowLeftOutlined, ArrowRightOutlined, CheckCircleOutlined, ClockCircleOutlined, DeleteOutlined, EditOutlined, LockOutlined, MoreOutlined, PlusOutlined, ReloadOutlined, SearchOutlined, StopOutlined, TeamOutlined, UserSwitchOutlined, WhatsAppOutlined } from '@ant-design/icons'
+import { AimOutlined, ArrowLeftOutlined, ArrowRightOutlined, CheckCircleOutlined, ClockCircleOutlined, CloseOutlined, NotificationOutlined, SendOutlined, DeleteOutlined, EditOutlined, LockOutlined, MoreOutlined, PlusOutlined, ReloadOutlined, SearchOutlined, StopOutlined, TeamOutlined, UserSwitchOutlined, WhatsAppOutlined } from '@ant-design/icons'
 import ResponsiveModal from '@/components/shared/ResponsiveModal'
 import { WeekHoursEditor } from '@/components/shared/WeekHoursEditor'
 import { CompanyClosuresEditor } from '@/components/shared/CompanyClosuresEditor'
-import { areasFor, coversAllAreas, listCompanyAreasOfSupport, saveCompanyCalendar, saveConsultantWork, saveRequireConsultantAcceptance, useCompanyWorkSettingsState, type CompanyCalendar, type CompanyWorkSettings, type WorkWindow } from '@/services/companyWorkSettingsService'
+import { ClosureNoticeSheet } from '@/components/shared/ClosureNoticeSheet'
+import { describeClosure, upcomingHolidayClosure, type Closure } from '@/utils/closureNotice'
+import { areasFor, coversAllAreas, canManageWorkSettings, closureNoticeKey, listCompanyAreasOfSupport, saveCompanyCalendar, saveConsultantWork, saveRequireConsultantAcceptance, useCompanyWorkSettingsState, type CompanyCalendar, type CompanyWorkSettings, type WorkWindow } from '@/services/companyWorkSettingsService'
 import dayjs from 'dayjs'
 import { useEffect, useMemo, useState } from 'react'
 import { countryFromPhone, providersForCountry } from '@/config/phoneProviders'
@@ -87,6 +89,8 @@ const FIXED_ACCESS_ROLES: UserRole[] = [USER_ROLES.ADMIN, USER_ROLES.FUNDER]
 const DAY_SHORT = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
 // Monday first, matching WeekHoursEditor.
 const DAY_ORDER = [1, 2, 3, 4, 5, 6, 0]
+const closureRange = (closure: Closure) =>
+    closure.from === closure.to ? dayjs(closure.from).format('ddd D MMM') : `${dayjs(closure.from).format('ddd D MMM')} to ${dayjs(closure.to).format('ddd D MMM')}`
 
 // Error codes thrown by operationsStaffService and the staff Cloud Functions, mapped to what the manager should read.
 const STAFF_ERRORS: Record<string, string> = {
@@ -184,6 +188,28 @@ export const StaffPage = () => {
     const today = new Date().toISOString().slice(0, 10)
     // Closed periods still to come, for the strip; past ones are dropped when the hours are next saved.
     const upcomingClosures = savedCalendar.closedPeriods.filter((period) => period.to >= today).sort((left, right) => left.from.localeCompare(right.from))
+
+    // Telling clients about a closure: prompted for the next one they haven't been told about (a closed period in the
+    // next 30 days, or the next public holiday the company is off for), and straight after a new closed period is saved.
+    const [notice, setNotice] = useState<Closure | null>(null)
+    const [dismissedPrompts, setDismissedPrompts] = useState<string[]>(() => {
+        try { return JSON.parse(localStorage.getItem('smartv2.closurePromptsDismissed') || '[]') as string[] } catch { return [] }
+    })
+    const notified = (closure: { from: string; to: string }) => Boolean(workSettings?.closureNotices[closureNoticeKey(closure.from, closure.to)])
+    const promptFor = (closure: Closure) => !notified(closure) && !dismissedPrompts.includes(closureNoticeKey(closure.from, closure.to))
+    const soonLimit = dayjs().add(30, 'day').format('YYYY-MM-DD')
+    const periodClosures = upcomingClosures.filter((period) => period.from <= soonLimit).map((period) => describeClosure(savedCalendar, period.from, period.to, period.label))
+    const holidayClosure = workReady ? upcomingHolidayClosure(savedCalendar, 14) : null
+    // A holiday inside a closed period is covered by that period's notice.
+    const holidayCovered = holidayClosure && savedCalendar.closedPeriods.some((period) => period.from <= holidayClosure.from && holidayClosure.from <= period.to)
+    const pendingClosure = workReady && canManageWorkSettings(user?.role)
+        ? [...periodClosures, ...(holidayClosure && !holidayCovered ? [holidayClosure] : [])].sort((left, right) => left.from.localeCompare(right.from)).find(promptFor) ?? null
+        : null
+    const dismissPrompt = (closure: Closure) => {
+        const next = [...dismissedPrompts, closureNoticeKey(closure.from, closure.to)].slice(-20)
+        setDismissedPrompts(next)
+        try { localStorage.setItem('smartv2.closurePromptsDismissed', JSON.stringify(next)) } catch { /* private mode */ }
+    }
     const work = workDraft ?? savedWork(workSettings, editing?.id)
     const workChanged = workDraft !== undefined && !sameWork(workDraft, savedWork(workSettings, editing?.id))
     const updateWork = (patch: Partial<WorkDraft>) => setWorkDraft({ ...work, ...patch })
@@ -221,9 +247,13 @@ export const StaffPage = () => {
         if (!user || !workReady || hoursDraft === undefined) return
         try {
             setSavingHours(true)
-            await saveCompanyCalendar(user, { ...hoursDraft, closedPeriods: hoursDraft.closedPeriods.filter((period) => period.to >= today) })
+            const closedPeriods = hoursDraft.closedPeriods.filter((period) => period.to >= today)
+            await saveCompanyCalendar(user, { ...hoursDraft, closedPeriods })
             message.success(t('Working hours saved.'))
             setHoursOpen(false)
+            // A closed period that wasn't there before: offer to tell clients straight away.
+            const added = closedPeriods.find((period) => !savedCalendar.closedPeriods.some((saved) => saved.from === period.from && saved.to === period.to) && !notified(period))
+            if (added) setNotice(describeClosure({ ...hoursDraft, closedPeriods }, added.from, added.to, added.label))
         } catch {
             message.error(t('The operating hours could not be saved.'))
         } finally {
@@ -570,6 +600,23 @@ export const StaffPage = () => {
                 primary={<Input prefix={<SearchOutlined />} value={search} onChange={(event) => setSearch(event.target.value)} placeholder={t('Search name, email, role, area or phone')} allowClear />}
                 actions={<><Tooltip title={t('common.refresh')}><Button icon={<ReloadOutlined />} aria-label={t('common.refresh')} onClick={() => void load()} loading={loading} className="staff-refresh" /></Tooltip><Button type="primary" icon={<PlusOutlined />} onClick={() => openModal()}>{t('operations.staff.add')}</Button></>}
             />
+            {pendingClosure && (
+                <div className="closure-prompt" role="status">
+                    <NotificationOutlined aria-hidden />
+                    <span className="closure-prompt-text">
+                        <strong>
+                            {pendingClosure.reason
+                                ? t('{reason}: closed {range}', undefined, { reason: pendingClosure.reason, range: closureRange(pendingClosure) })
+                                : pendingClosure.holidays.length
+                                    ? t('{holiday}: closed {range}', undefined, { holiday: pendingClosure.holidays.map((name) => t(name)).join(', '), range: closureRange(pendingClosure) })
+                                    : t('Closed {range}', undefined, { range: closureRange(pendingClosure) })}
+                        </strong>
+                        <Typography.Text type="secondary">{t("Your clients haven't been told yet. We've drafted a message you can check and send.")}</Typography.Text>
+                    </span>
+                    <Button type="primary" icon={<SendOutlined />} onClick={() => setNotice(pendingClosure)}>{t('Tell clients')}</Button>
+                    <Button type="text" icon={<CloseOutlined />} onClick={() => dismissPrompt(pendingClosure)} aria-label={t('Dismiss')} />
+                </div>
+            )}
             {workAvailable && (
                 <div className="staff-hours-strip">
                     <ClockCircleOutlined aria-hidden />
@@ -772,6 +819,11 @@ export const StaffPage = () => {
                     </>
                 ) : <Skeleton active paragraph={{ rows: 5 }} />}
             </ResponsiveModal>
+            <ClosureNoticeSheet
+                closure={notice}
+                sentBefore={notice ? workSettings?.closureNotices[closureNoticeKey(notice.from, notice.to)] : undefined}
+                onClose={() => setNotice(null)}
+            />
         </DashboardPage>
     )
 }

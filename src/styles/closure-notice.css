@@ -1,0 +1,49 @@
+/* Telling clients the company is closed (ClosureNoticeSheet). */
+.closure-notice { display: grid; gap: 14px; }
+.closure-notice-head { display: flex; gap: 12px; align-items: flex-start; }
+.closure-notice-head { align-items: center; }
+.closure-notice-when { display: block; font-size: 15px; }
+.closure-notice-icon {
+    display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0;
+    width: 44px; height: 44px; border-radius: 50%;
+    background: var(--ant-color-primary-bg); color: var(--ant-color-primary); font-size: 20px;
+}
+.closure-notice-tags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.closure-notice-tags .ant-tag { margin: 0; border-radius: 999px; }
+.closure-notice-sent.ant-typography { margin: 0; padding: 10px 12px; border-radius: 12px; background: var(--ant-color-warning-bg); font-size: 13px; }
+.closure-notice-reach, .closure-notice-draft { display: grid; gap: 8px; padding: 12px 14px; border-radius: 14px; background: var(--ant-color-fill-quaternary); }
+.closure-notice-channels { display: flex; flex-wrap: wrap; gap: 8px 18px; }
+.closure-notice-count {
+    display: inline-block; min-width: 20px; margin-left: 4px; padding: 0 6px; border-radius: 999px;
+    background: var(--ant-color-fill-secondary); font-size: 12px; font-weight: 600; text-align: center;
+}
+.closure-notice-hint { font-size: 12.5px; }
+.closure-notice-draft-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 24px; }
+.closure-notice-preview {
+    display: grid; gap: 6px; margin-top: 4px; padding: 14px 16px; border-radius: 14px;
+    border: 1px solid var(--ant-color-border-secondary); background: var(--ant-color-bg-container);
+    font-size: 13.5px; line-height: 1.55; white-space: pre-line;
+}
+.closure-notice-preview p { margin: 0; }
+.closure-notice-preview-label { font-size: 11px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--ant-color-text-tertiary); }
+.closure-notice-preview-sign { color: var(--ant-color-text-secondary); }
+.closure-notice-footer { display: flex; justify-content: flex-end; gap: 8px; }
+
+@media (max-width: 767px) {
+    .closure-notice-footer { position: sticky; bottom: 0; margin: 0 -2px; padding: 12px 2px 4px; background: var(--ant-color-bg-elevated); box-shadow: 0 -10px 16px -8px rgba(0, 0, 0, .25); }
+    .closure-notice-footer .ant-btn { flex: 1; height: 44px; }
+}
+
+/* The prompt on the Staff page: a closure clients haven't been told about. */
+.closure-prompt {
+    display: flex; align-items: center; gap: 12px; margin-bottom: 12px; padding: 12px 14px; border-radius: 18px;
+    background: var(--ant-color-primary-bg); border: 1px solid var(--ant-color-primary-border);
+}
+.closure-prompt > .anticon { color: var(--ant-color-primary); font-size: 20px; }
+.closure-prompt-text { display: grid; gap: 1px; flex: 1; min-width: 0; }
+.closure-prompt-text .ant-typography-secondary { font-size: 12.5px; }
+@media (max-width: 480px) {
+    .closure-prompt { position: relative; flex-wrap: wrap; padding-right: 44px; }
+    .closure-prompt > .ant-btn-primary { width: calc(100% + 30px); height: 42px; }
+    .closure-prompt > .ant-btn-text { position: absolute; top: 8px; right: 8px; }
+}

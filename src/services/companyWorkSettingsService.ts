@@ -1,6 +1,8 @@
 import { collection, doc, getDoc, getDocs, query, serverTimestamp, setDoc, where } from 'firebase/firestore'
 import { useCallback, useEffect, useState } from 'react'
+import { getFunctions, httpsCallable } from 'firebase/functions'
 import { db } from '@/firebase'
+import { firebaseApp } from '@/config/firebase'
 import type { FullIdentity } from '@/types/identity'
 import { PLATFORM_OWNER_CODE } from '@/services/companiesService'
 
@@ -20,17 +22,20 @@ export type WorkWindow = { dayOfWeek: number; startTime: string; endTime: string
 export type ConsultantWork = { areasOfSupport?: string[]; allAreas?: boolean; hours?: WorkWindow[] | null }
 /** Dates the company is closed, inclusive, as YYYY-MM-DD. */
 export type ClosedPeriod = { from: string; to: string; label?: string }
+/** A closure notice sent to the company's clients (functions/src/closureNotices.ts), keyed "from_to". */
+export type ClosureNoticeRecord = { from: string; to: string; title: string; sentAt: string; byName: string; recipients: number; inApp: number; email: number; whatsapp: number; failed: number }
 export type CompanyWorkSettings = {
     companyCode: string
     operatingHours: WorkWindow[]
     /** Off unless the company turns it on: no automatic messages on South African public holidays. */
     worksPublicHolidays: boolean
     closedPeriods: ClosedPeriod[]
+    closureNotices: Record<string, ClosureNoticeRecord>
     consultants: Record<string, ConsultantWork>
     requireConsultantAcceptance: boolean
 }
 
-const empty = (companyCode: string): CompanyWorkSettings => ({ companyCode, operatingHours: [], worksPublicHolidays: false, closedPeriods: [], consultants: {}, requireConsultantAcceptance: false })
+const empty = (companyCode: string): CompanyWorkSettings => ({ companyCode, operatingHours: [], worksPublicHolidays: false, closedPeriods: [], closureNotices: {}, consultants: {}, requireConsultantAcceptance: false })
 const isDate = (value: unknown) => typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value)
 
 export const canManageWorkSettings = (role?: string) => ['projectadmin', 'projectmanager', 'operations', 'systemadmin'].includes(String(role || ''))
@@ -45,6 +50,7 @@ export const getCompanyWorkSettings = async (companyCode: string): Promise<Compa
         operatingHours: Array.isArray(data.operatingHours) ? data.operatingHours as WorkWindow[] : [],
         worksPublicHolidays: data.worksPublicHolidays === true,
         closedPeriods: Array.isArray(data.closedPeriods) ? (data.closedPeriods as ClosedPeriod[]).filter((period) => isDate(period?.from) && isDate(period?.to)) : [],
+        closureNotices: (data.closureNotices as Record<string, ClosureNoticeRecord>) || {},
         consultants: (data.consultants as Record<string, ConsultantWork>) || {},
         requireConsultantAcceptance: data.requireConsultantAcceptance === true,
     }
@@ -61,6 +67,25 @@ const write = async (user: FullIdentity, fields: Record<string, unknown>) => {
 }
 
 export type CompanyCalendar = Pick<CompanyWorkSettings, 'operatingHours' | 'worksPublicHolidays' | 'closedPeriods'>
+
+export const closureNoticeKey = (from: string, to: string) => `${from}_${to}`
+
+export type ClosureNoticePreview = { companyName: string; recipients: number; email: number; whatsapp: number; whatsappInPlan: boolean }
+export type ClosureNoticeSent = ClosureNoticePreview & { sent: { inApp: number; email: number; whatsapp: number; failed: number } }
+type ClosureNoticeRequest = { from: string; to: string; title?: string; message?: string; channels?: { email: boolean; whatsapp: boolean }; dryRun?: boolean }
+
+const closureNoticeCall = () => httpsCallable<ClosureNoticeRequest, ClosureNoticeSent>(getFunctions(firebaseApp, 'us-central1'), 'notifyClientsOfClosure')
+
+/** Who a closure notice would reach: active SMEs, and how many by email and on WhatsApp. Sends nothing. */
+export const previewClosureNotice = async (from: string, to: string): Promise<ClosureNoticePreview> =>
+    (await closureNoticeCall()({ from, to, dryRun: true })).data
+
+/** Sends the notice to every active SME of the company, in the app and on the chosen channels. */
+export const sendClosureNotice = async (input: Required<Omit<ClosureNoticeRequest, 'dryRun'>>) => {
+    const result = (await closureNoticeCall()(input)).data
+    changed.dispatchEvent(new Event('change'))
+    return result
+}
 
 export const saveCompanyCalendar = (user: FullIdentity, calendar: CompanyCalendar) => write(user, {
     operatingHours: calendar.operatingHours,

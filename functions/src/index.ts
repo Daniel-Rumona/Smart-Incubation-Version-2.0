@@ -15,6 +15,7 @@ import { AvailableWorkError, claimAvailableWork, listAvailableWork } from './ava
 import { FunderComplianceError, funderComplianceSummary } from './funderCompliance.js'
 import { runSmeCheckbackAsks } from './smeCheckbacks.js'
 import { calendarReader, isWorkingDay, workingStatus, PLATFORM_CALENDAR } from './workingTime.js'
+import { ClosureNoticeError, sendClosureNotice } from './closureNotices.js'
 import { DirectorSetupError, completeDirectorSetup, setDirectorTeamSize } from './directorSetup.js'
 import { REGISTRATION_NOTIFY_EMAIL, isOrganisationStaff, notifyCompletedRegistration, notifyFirstOrganisationStaff, requestOrganisationAccess, reviewOrganisationAccess } from './organisationAccess.js'
 import {
@@ -1051,6 +1052,8 @@ const WEEKEND_SEND_ANYWAY_SOURCES = new Set([
   'createParticipantAccount',
   'createManagedUser',
   'walk_in',
+  // Staff pressed Send: the notice is about days off, so it goes now rather than waiting for one to end.
+  'companyClosureNotice',
 ])
 const WEEKEND_DROP_SOURCES = new Set(['interventionDeadlineDigest'])
 
@@ -4292,6 +4295,30 @@ export const chaseSmeFromRiskRegister = onCall({ region }, async (request) => {
     })
   } catch (error) {
     if (error instanceof ChaseError) throw new HttpsError(error.code, error.message)
+    throw error
+  }
+})
+
+// ---------------------------------------------------------------------------
+// Telling a company's clients it is closed (see closureNotices.ts)
+// ---------------------------------------------------------------------------
+
+export const notifyClientsOfClosure = onCall({ region, timeoutSeconds: 300 }, async (request) => {
+  try {
+    return await sendClosureNotice(getFirestore(), request.auth?.uid, (request.data || {}) as Record<string, unknown>, {
+      appUrl: getAppBaseUrl(),
+      canEmail: async (to) => isValidEmail(normalizeEmail(to)) && !(await getSuppressedEmail(to)),
+      sendEmail: async (to, template) => {
+        const email = normalizeEmail(to)
+        if (!isValidEmail(email)) return 'invalid'
+        if (await getSuppressedEmail(email)) return 'suppressed'
+        await queueTemplateMail({ to: email, source: 'companyClosureNotice', template })
+        return 'queued'
+      },
+      sendWhatsApp: sendWhatsAppAlert,
+    })
+  } catch (error) {
+    if (error instanceof ClosureNoticeError) throw new HttpsError(error.code, error.message)
     throw error
   }
 })
