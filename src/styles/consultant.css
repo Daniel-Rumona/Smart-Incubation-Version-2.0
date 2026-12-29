@@ -1933,11 +1933,11 @@ html[data-theme="dark"] .fs-simple-directory-body {
 }
 
 /* Phones: each Needs you row stacks. The title can wrap to two lines, then the SME and status, then a footer line
-   with the lateness tag on the left and the button on the right, so nothing is squeezed into one line. */
+   with the lateness tag on the left and the button filling the rest (the whole line when there's no tag). */
 @media (max-width: 767px) {
     .consultant-needs-row {
         display: grid;
-        grid-template-columns: minmax(0, 1fr) auto;
+        grid-template-columns: auto minmax(0, 1fr);
         grid-template-areas: "text text" "tag action";
         align-items: center;
         gap: 10px 12px;
@@ -1955,9 +1955,9 @@ html[data-theme="dark"] .fs-simple-directory-body {
     }
     .consultant-needs-text .ant-typography-secondary { font-size: 13.5px; }
     .consultant-needs-tag { grid-area: tag; justify-self: start; border-radius: 999px; padding-inline: 10px; }
-    .consultant-needs-row > .ant-btn { grid-area: action; justify-self: end; height: 36px; padding-inline: 16px; border-radius: 999px; font-weight: 600; }
-    /* No tag (new work, requests): the button sits beside the text instead of alone on a line. */
-    .consultant-needs-row:not(:has(> .consultant-needs-tag)) { grid-template-areas: "text action"; }
+    .consultant-needs-row > .ant-btn { grid-area: action; justify-self: stretch; height: 40px; padding-inline: 16px; border-radius: 999px; font-weight: 600; }
+    /* No tag (new work, requests): the button takes the whole footer line. */
+    .consultant-needs-row:not(:has(> .consultant-needs-tag)) { grid-template-areas: "text text" "action action"; }
     .consultant-needs-group { padding: 18px 0 2px; font-size: 12.5px; }
     .consultant-needs-more { padding-top: 12px; font-size: 13.5px; }
 }
