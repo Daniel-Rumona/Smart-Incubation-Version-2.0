@@ -12,6 +12,17 @@
     background: var(--ant-color-fill-secondary);
 }
 .ant-segmented-item-selected .allocated-tab b { background: rgba(255, 255, 255, .24); }
+.allocated-tab-dot { display: none; }
+.allocated-tabs.is-compact .allocated-tab b { display: none; }
+.allocated-tabs.is-compact .allocated-tab-dot {
+    display: inline-block;
+    width: 7px;
+    height: 7px;
+    margin-left: 5px;
+    vertical-align: 2px;
+    border-radius: 50%;
+    background: var(--ant-color-warning);
+}
 
 .allocated-list { display: grid; gap: 12px; }
 .allocated-tile {
@@ -54,7 +65,8 @@
 .allocated-search .ant-input-affix-wrapper { flex: 1; min-width: 0; height: 44px; border-radius: 999px; }
 .allocated-refresh.ant-btn { flex-shrink: 0; width: 44px; height: 44px; }
 .allocated-tabs.ant-segmented { padding: 3px; border-radius: 999px; }
-.allocated-tabs .ant-segmented-item { border-radius: 999px; }
+.allocated-tabs.ant-segmented .ant-segmented-item,
+.allocated-tabs.ant-segmented .ant-segmented-thumb { border-radius: 999px !important; } /* global.css sets 7px !important */
 .allocated-tabs .ant-segmented-item-label { min-height: 38px; line-height: 38px; padding-inline: 4px; font-weight: 600; }
 .allocated-chips { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 2px; scrollbar-width: none; }
 .allocated-chips::-webkit-scrollbar { display: none; }

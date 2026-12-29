@@ -480,14 +480,23 @@ export const AllocatedInterventions = () => {
 
     const tabs = (
         <Segmented
-            className="allocated-tabs"
+            // Phones leave out the counts (the tiles and status chips already show them); a dot marks follow-ups due.
+            className={isMobile ? 'allocated-tabs is-compact' : 'allocated-tabs'}
             block={isMobile}
             value={view}
             onChange={(value) => { setView(value as ViewFilter); setStatus('All') }}
             options={[
                 { value: 'active', label: <span className="allocated-tab">{t('Active')} <b>{activeRows.length}</b></span> },
                 { value: 'history', label: <span className="allocated-tab">{t('History')} <b>{historyRows.length}</b></span> },
-                { value: 'followups', label: <span className="allocated-tab">{t('Follow-ups')} <b>{followUpRows.length}</b></span> },
+                {
+                    value: 'followups',
+                    label: (
+                        <span className="allocated-tab">
+                            {t('Follow-ups')} <b>{followUpRows.length}</b>
+                            {followUpRows.length > 0 && <i className="allocated-tab-dot" aria-label={t('{count} due', undefined, { count: followUpRows.length })} />}
+                        </span>
+                    ),
+                },
             ]}
         />
     )
