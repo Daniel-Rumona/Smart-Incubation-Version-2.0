@@ -1,0 +1,80 @@
+/* A consultant's interventions (AllocatedInterventionsPage): the tabs with counts, and on phones the tiles. */
+.allocated-tab b {
+    display: inline-block;
+    min-width: 20px;
+    margin-left: 4px;
+    padding: 0 6px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 700;
+    line-height: 18px;
+    text-align: center;
+    background: var(--ant-color-fill-secondary);
+}
+.ant-segmented-item-selected .allocated-tab b { background: rgba(255, 255, 255, .24); }
+
+.allocated-list { display: grid; gap: 12px; }
+.allocated-tile {
+    display: grid;
+    gap: 12px;
+    padding: 16px;
+    border-radius: 20px;
+    background: var(--ant-color-bg-container);
+    border: 1px solid var(--ant-color-border-secondary);
+    box-shadow: 0 1px 2px rgba(31, 36, 51, .04), 0 8px 24px -12px rgba(31, 36, 51, .08);
+}
+.allocated-tile-main {
+    display: grid;
+    gap: 6px;
+    width: 100%;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: inherit;
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+}
+.allocated-tile-title { font-size: 16px; font-weight: 700; line-height: 1.3; }
+.allocated-tile-sme { color: var(--ant-color-text-secondary); font-size: 14px; }
+.allocated-tile-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin-top: 4px; }
+.allocated-tile-meta .ant-tag { margin: 0; border-radius: 999px; }
+.allocated-tile-due { color: var(--ant-color-text-secondary); font-size: 13px; white-space: nowrap; }
+.allocated-tile-due.is-overdue { color: var(--ant-color-error); font-weight: 600; }
+.allocated-tile-progress { display: flex; align-items: center; gap: 10px; }
+.allocated-tile-progress .ant-progress { flex: 1; margin: 0; }
+.allocated-tile-progress b { min-width: 38px; font-size: 13px; text-align: right; }
+.allocated-tile-view.ant-btn { height: 44px; border-radius: 999px; font-weight: 600; }
+.allocated-more.ant-btn { height: 44px; border-radius: 999px; }
+.allocated-empty { padding: 24px 0; }
+
+.allocated-controls { display: grid; gap: 10px; margin-bottom: 4px; }
+.allocated-search { display: flex; align-items: center; gap: 8px; }
+.allocated-search .ant-input-affix-wrapper { flex: 1; min-width: 0; height: 44px; border-radius: 999px; }
+.allocated-refresh.ant-btn { flex-shrink: 0; width: 44px; height: 44px; }
+.allocated-tabs.ant-segmented { padding: 3px; border-radius: 999px; }
+.allocated-tabs .ant-segmented-item { border-radius: 999px; }
+.allocated-tabs .ant-segmented-item-label { min-height: 38px; line-height: 38px; padding-inline: 4px; font-weight: 600; }
+.allocated-chips { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 2px; scrollbar-width: none; }
+.allocated-chips::-webkit-scrollbar { display: none; }
+.allocated-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    flex-shrink: 0;
+    height: 36px;
+    padding: 0 14px;
+    border-radius: 999px;
+    border: 1px solid var(--ant-color-border);
+    background: var(--ant-color-bg-container);
+    color: var(--ant-color-text);
+    font: inherit;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+}
+.allocated-chip b { font-size: 12px; color: var(--ant-color-text-secondary); }
+.allocated-chip.is-on { border-color: var(--ant-color-primary); background: var(--ant-color-primary-bg); color: var(--ant-color-primary); }
+.allocated-chip.is-on b { color: inherit; }

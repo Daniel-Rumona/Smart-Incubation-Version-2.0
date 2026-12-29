@@ -1,5 +1,5 @@
-import { Alert, App, Button, Card, Col, Descriptions, Input, Modal, Progress, Row, Segmented, Select, Space, Tag, Timeline, Typography, type TableProps } from 'antd'
-import { CheckOutlined, ClockCircleOutlined, CloseOutlined, EyeOutlined, FieldTimeOutlined, PaperClipOutlined, ReloadOutlined, SaveOutlined, SearchOutlined, TeamOutlined, ToolOutlined } from '@ant-design/icons'
+import { Alert, App, Button, Card, Col, Descriptions, Empty, Grid, Input, Modal, Skeleton, Progress, Row, Segmented, Select, Space, Tag, Timeline, Typography, type TableProps } from 'antd'
+import { CalendarOutlined, CheckOutlined, ClockCircleOutlined, CloseOutlined, EyeOutlined, FieldTimeOutlined, RightOutlined, PaperClipOutlined, ReloadOutlined, SaveOutlined, SearchOutlined, TeamOutlined, ToolOutlined } from '@ant-design/icons'
 import dayjs from 'dayjs'
 import { useEffect, useMemo, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
@@ -24,6 +24,7 @@ import { formatStatus } from '@/utils/status'
 import { hasWorkStarted } from '@/utils/interventionStart'
 import { useLanguage, tr } from '@/providers/LanguageProvider'
 import { ModalActions } from '@/components/shared/ModalActions'
+import '@/styles/allocated-interventions.css'
 
 type ViewFilter = 'active' | 'history' | 'followups'
 
@@ -164,6 +165,7 @@ export const AllocatedInterventions = () => {
     const [followUpOpen, setFollowUpOpen] = useState(false)
     const [followUpResult, setFollowUpResult] = useState<FollowUpResult>('achieved')
     const [followUpNote, setFollowUpNote] = useState('')
+    const isMobile = !Grid.useBreakpoint().md
     const realRows = useMemo<InterventionRow[]>(() => {
         return assignments.filter(isMine).map((assignment) => makeRow(assignment as AssignedIntervention))
     }, [assignments, isMine])
@@ -176,29 +178,30 @@ export const AllocatedInterventions = () => {
         return scopedRealRows
     }, [scopedRealRows])
 
-    // Landed here from the risk register's "Take Action" - open the specific intervention it flagged
-    // instead of leaving the user to find it themselves in the list.
-    useEffect(() => {
-        const focusInterventionId = (location.state as { focusInterventionId?: string } | null)?.focusInterventionId
-        if (!focusInterventionId) return
-        const row = visibleByProgramme.find((candidate) => candidate.id === focusInterventionId)
-        if (!row) return
-        setSelected(row)
-        setView(['Completed', 'Rejected'].includes(row.status) ? 'history' : 'active')
-        navigate(location.pathname, { replace: true, state: null })
-    }, [location.pathname, location.state, navigate, visibleByProgramme])
-
-    // Landed here from the dashboard's "Needs you" list: show just those interventions until the user clears it.
+    // Arriving with a request in the navigation state, handled once per navigation (location.key), during render:
+    //  - from the risk register's "Take Action": open the intervention it flagged (once the list has it);
+    //  - from the dashboard's "Needs you" list: show just those interventions until the user clears it.
+    // Once handled, the state is cleared from history so a back or reload doesn't repeat it.
+    const navState = location.state as { focusInterventionId?: string; needsYouIds?: string[] } | null
     const [onlyIds, setOnlyIds] = useState<string[] | null>(null)
+    const [handledNav, setHandledNav] = useState<string | null>(null)
+    if (navState && handledNav !== location.key) {
+        const focusRow = navState.focusInterventionId ? visibleByProgramme.find((candidate) => candidate.id === navState.focusInterventionId) : undefined
+        if (navState.needsYouIds) {
+            setHandledNav(location.key)
+            setOnlyIds(navState.needsYouIds)
+            setView('active')
+            setStatus('All')
+            setSearch('')
+        } else if (focusRow) {
+            setHandledNav(location.key)
+            setSelected(focusRow)
+            setView(['Completed', 'Rejected'].includes(focusRow.status) ? 'history' : 'active')
+        }
+    }
     useEffect(() => {
-        const needsYouIds = (location.state as { needsYouIds?: string[] } | null)?.needsYouIds
-        if (!needsYouIds) return
-        setOnlyIds(needsYouIds)
-        setView('active')
-        setStatus('All')
-        setSearch('')
-        navigate(location.pathname, { replace: true, state: null })
-    }, [location.pathname, location.state, navigate])
+        if (handledNav === location.key && location.state) navigate(location.pathname, { replace: true, state: null })
+    }, [handledNav, location.key, location.pathname, location.state, navigate])
 
     const activeRows = useMemo(() => visibleByProgramme.filter((row) => !['Completed', 'Rejected'].includes(row.status)), [visibleByProgramme])
     const historyRows = useMemo(() => visibleByProgramme.filter((row) => ['Completed', 'Rejected'].includes(row.status)), [visibleByProgramme])
@@ -220,12 +223,25 @@ export const AllocatedInterventions = () => {
         })
     }, [baseRows, isAllPrograms, onlyIds, programme, search, status])
 
+    // Active = Pending + In progress, the same work the Active tab lists; Assigned is everything ever given to you,
+    // so it is Active plus History (completed and rejected).
     const metrics = useMemo(() => ({
         assigned: visibleByProgramme.length,
-        pending: visibleByProgramme.filter((row) => row.status === 'Pending').length,
         active: activeRows.length,
+        pending: visibleByProgramme.filter((row) => row.status === 'Pending').length,
+        inProgress: visibleByProgramme.filter((row) => row.status === 'In progress').length,
         completed: visibleByProgramme.filter((row) => row.status === 'Completed').length,
     }), [activeRows.length, visibleByProgramme])
+
+    // Phones list ten at a time; a new tab, filter or search starts again from the top.
+    const MOBILE_PAGE = 10
+    const listKey = `${view}|${status}|${programme}|${search}|${onlyIds?.join(',') ?? ''}`
+    const [shown, setShown] = useState(MOBILE_PAGE)
+    const [shownFor, setShownFor] = useState(listKey)
+    if (shownFor !== listKey) {
+        setShownFor(listKey)
+        setShown(MOBILE_PAGE)
+    }
 
     useRegisterAgentPageContext({
         pageKey: 'operations-assigned-interventions',
@@ -462,46 +478,82 @@ export const AllocatedInterventions = () => {
         { title: t('Actions'), render: (_, row) => <Button icon={<EyeOutlined />} onClick={() => setSelected(row)}>{t('View')}</Button> },
     ]
 
+    const tabs = (
+        <Segmented
+            className="allocated-tabs"
+            block={isMobile}
+            value={view}
+            onChange={(value) => { setView(value as ViewFilter); setStatus('All') }}
+            options={[
+                { value: 'active', label: <span className="allocated-tab">{t('Active')} <b>{activeRows.length}</b></span> },
+                { value: 'history', label: <span className="allocated-tab">{t('History')} <b>{historyRows.length}</b></span> },
+                { value: 'followups', label: <span className="allocated-tab">{t('Follow-ups')} <b>{followUpRows.length}</b></span> },
+            ]}
+        />
+    )
+
     return (
         <DashboardPage className="operations-interventions-page ai-intervention-page">
             <Row gutter={[12, 12]} className="dashboard-metrics-row">
-                <Col xs={12} lg={6}><DashboardMetricCard loading={loading} icon={<TeamOutlined />} label={t('Assigned')} value={metrics.assigned} /></Col>
-                <Col xs={12} lg={6}><DashboardMetricCard loading={loading} icon={<ClockCircleOutlined />} label={t('Pending')} value={metrics.pending} /></Col>
-                <Col xs={12} lg={6}><DashboardMetricCard loading={loading} icon={<ToolOutlined />} label={t('In progress')} value={metrics.active} /></Col>
+                <Col xs={12} lg={6}><DashboardMetricCard onMobile loading={loading} icon={<TeamOutlined />} label={t('Active')} value={metrics.active} hint={t('of {count} assigned to you', undefined, { count: metrics.assigned })} /></Col>
+                <Col xs={12} lg={6}><DashboardMetricCard onMobile loading={loading} icon={<ClockCircleOutlined />} label={t('Pending')} value={metrics.pending} hint={t('Not started yet')} /></Col>
+                <Col xs={12} lg={6}><DashboardMetricCard loading={loading} icon={<ToolOutlined />} label={t('In progress')} value={metrics.inProgress} /></Col>
                 <Col xs={12} lg={6}><DashboardMetricCard loading={loading} icon={<CheckOutlined />} label={t('Completed')} value={metrics.completed} /></Col>
             </Row>
 
-            <FilterBar
-                primary={
-                    <>
-                        <Input
-                            prefix={<SearchOutlined />}
-                            value={search}
-                            onChange={(event) => setSearch(event.target.value)} placeholder={t('Search intervention or SME name')}
-                            allowClear
-                        />
-                        {isAllPrograms &&
+            {isMobile ? (
+                // Phones: plain controls on the page (no boxed filter bar): search and refresh, the tabs at full width,
+                // then the statuses as chips with counts. The programme is picked in the top bar.
+                <div className="allocated-controls">
+                    <div className="allocated-search">
+                        <Input prefix={<SearchOutlined />} value={search} onChange={(event) => setSearch(event.target.value)} placeholder={t('Search intervention or SME name')} allowClear />
+                        <Button shape="circle" icon={<ReloadOutlined />} onClick={() => void refresh()} aria-label={t('Refresh')} className="allocated-refresh" loading={loading} />
+                    </div>
+                    {tabs}
+                    <div className="allocated-chips" role="group" aria-label={t('Status')}>
+                        {STATUS_OPTIONS[view].map((value) => {
+                            const count = value === 'All' ? baseRows.length : baseRows.filter((row) => row.status === value).length
+                            return (
+                                <button key={value} type="button" className={status === value ? 'allocated-chip is-on' : 'allocated-chip'} aria-pressed={status === value} onClick={() => setStatus(value)}>
+                                    {value === 'All' ? t('All') : t(value)} <b>{count}</b>
+                                </button>
+                            )
+                        })}
+                    </div>
+                </div>
+            ) : (
+                <FilterBar
+                    primary={
+                        <>
+                            <Input
+                                prefix={<SearchOutlined />}
+                                value={search}
+                                onChange={(event) => setSearch(event.target.value)} placeholder={t('Search intervention or SME name')}
+                                allowClear
+                            />
+                            {isAllPrograms &&
+                                <Select
+                                    value={programme}
+                                    onChange={setProgramme}
+                                    options={programmes.map((value) =>
+                                        ({ value, label: value }))} />
+                            }
                             <Select
-                                value={programme}
-                                onChange={setProgramme}
-                                options={programmes.map((value) =>
-                                    ({ value, label: value }))} />
-                        }
-                        <Select
-                            value={status}
-                            onChange={setStatus}
-                            options={STATUS_OPTIONS[view].map((value) =>
-                                ({ value, label: value === 'All' ? t('All statuses') : t(value) }))
-                            } />
-                    </>
-                }
-                actions={
-                    <>
-                        <Segmented value={view} onChange={(value) => { setView(value as ViewFilter); setStatus('All') }} options={[{ value: 'active', label: `${t('Active')} (${activeRows.length})` }, { value: 'history', label: `${t('History')} (${historyRows.length})` }, { value: 'followups', label: `${t('Follow-ups')} (${followUpRows.length})` }]} />
-                        <Button icon={<ReloadOutlined />} onClick={() => void refresh()}>{t('Refresh')}</Button>
-                    </>
-                }
-            />
+                                value={status}
+                                onChange={setStatus}
+                                options={STATUS_OPTIONS[view].map((value) =>
+                                    ({ value, label: value === 'All' ? t('All statuses') : t(value) }))
+                                } />
+                        </>
+                    }
+                    actions={
+                        <>
+                            {tabs}
+                            <Button icon={<ReloadOutlined />} onClick={() => void refresh()}>{t('Refresh')}</Button>
+                        </>
+                    }
+                />
+            )}
 
             {onlyIds && (() => {
                 // Counted against what's visible: the top-bar programme can hide some of the dashboard's list.
@@ -516,23 +568,67 @@ export const AllocatedInterventions = () => {
                 />
                 )
             })()}
-            <Card>
-                <ResponsiveDataView
-                    rowKey="id"
-                    rows={filteredRows}
-                    columns={columns}
-                    loading={loading}
-                    emptyText={t('No assigned interventions match the selected filters.')}
-                    renderCard={(row) => (
-                        <Space direction="vertical" size={8}>
-                            <Typography.Text strong>{row.title}</Typography.Text>
-                            <Typography.Text type="secondary">{row.beneficiaryName}</Typography.Text>
-                            <Space wrap><Tag color={statusColor(row.status)}>{statusLabel(row)}</Tag><Tag>{row.progress}%</Tag></Space>
-                            <Button onClick={() => setSelected(row)}>{t('View')}</Button>
-                        </Space>
+            {isMobile ? (
+                // Phones: one tile per intervention straight on the page, not cards inside a card.
+                <section className="allocated-list" aria-label={t('Interventions')}>
+                    {loading && !filteredRows.length ? (
+                        Array.from({ length: 3 }, (_, index) => <div key={index} className="allocated-tile"><Skeleton active title={{ width: '70%' }} paragraph={{ rows: 2 }} /></div>)
+                    ) : !filteredRows.length ? (
+                        <Empty className="allocated-empty" description={t('No assigned interventions match the selected filters.')} />
+                    ) : (
+                        <>
+                            {filteredRows.slice(0, shown).map((row) => {
+                                const due = toDate(row.dueDate)
+                                const overdue = !!due && dayjs(due).isBefore(dayjs(), 'day') && !['Completed', 'Rejected'].includes(row.status)
+                                return (
+                                    <article key={row.id} className="allocated-tile">
+                                        <button type="button" className="allocated-tile-main" onClick={() => setSelected(row)}>
+                                            <span className="allocated-tile-title">{row.title}</span>
+                                            <span className="allocated-tile-sme">{row.beneficiaryName}{isAllPrograms && row.programmeName ? ` · ${row.programmeName}` : ''}</span>
+                                            <span className="allocated-tile-meta">
+                                                <Tag color={statusColor(row.status)}>{statusLabel(row)}</Tag>
+                                                <span className={overdue ? 'allocated-tile-due is-overdue' : 'allocated-tile-due'}>
+                                                    <CalendarOutlined /> {due ? (overdue ? t('Overdue since {date}', undefined, { date: dayjs(due).format('D MMM') }) : t('Due {date}', undefined, { date: dayjs(due).format('D MMM YYYY') })) : t('No due date')}
+                                                </span>
+                                            </span>
+                                            <span className="allocated-tile-progress">
+                                                <Progress percent={row.progress} size="small" showInfo={false} strokeColor={row.status === 'Completed' ? undefined : 'var(--ant-color-primary)'} />
+                                                <b>{row.progress}%</b>
+                                            </span>
+                                        </button>
+                                        <Button block size="large" className="allocated-tile-view" onClick={() => setSelected(row)}>
+                                            {t('View')} <RightOutlined />
+                                        </Button>
+                                    </article>
+                                )
+                            })}
+                            {filteredRows.length > shown && (
+                                <Button block className="allocated-more" onClick={() => setShown((count) => count + MOBILE_PAGE)}>
+                                    {t('Show more ({count} left)', undefined, { count: filteredRows.length - shown })}
+                                </Button>
+                            )}
+                        </>
                     )}
-                />
-            </Card>
+                </section>
+            ) : (
+                <Card>
+                    <ResponsiveDataView
+                        rowKey="id"
+                        rows={filteredRows}
+                        columns={columns}
+                        loading={loading}
+                        emptyText={t('No assigned interventions match the selected filters.')}
+                        renderCard={(row) => (
+                            <Space direction="vertical" size={8}>
+                                <Typography.Text strong>{row.title}</Typography.Text>
+                                <Typography.Text type="secondary">{row.beneficiaryName}</Typography.Text>
+                                <Space wrap><Tag color={statusColor(row.status)}>{statusLabel(row)}</Tag><Tag>{row.progress}%</Tag></Space>
+                                <Button onClick={() => setSelected(row)}>{t('View')}</Button>
+                            </Space>
+                        )}
+                    />
+                </Card>
+            )}
 
             <Modal
                 open={!!selected}
