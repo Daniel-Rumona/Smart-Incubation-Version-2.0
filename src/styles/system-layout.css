@@ -1799,6 +1799,13 @@ html[data-theme='dark'] .app-topbar-actions.is-mobile-pills .app-icon-btn.app-ic
         white-space: nowrap;
     }
 
+    /* Agentic: the Workspace button already fills the left, so the programme drops its folder icon and gives the
+       space to its name. */
+    .has-phone-scope:has(.app-goto-workspace) .app-topbar-scope .ant-select-prefix { display: none; }
+    .has-phone-scope:has(.app-goto-workspace) .app-topbar-scope .app-project-select .ant-select-selector,
+    .has-phone-scope:has(.app-goto-workspace) .app-topbar-scope .app-project-select { padding-inline-start: 12px !important; }
+    .has-phone-scope .app-goto-workspace.app-goto-workspace { padding: 0 12px; gap: 4px; }
+
     .has-phone-scope .app-brand-lockup,
     .has-phone-scope .app-brand-copy {
         min-width: 0;

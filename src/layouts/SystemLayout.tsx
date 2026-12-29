@@ -1122,12 +1122,14 @@ export const SystemLayout = () => {
                                             )}
                                         </div>
                                     ) : isMobile && shellMode === 'agentic' ? (
-                                        // Phones have no mode switch: this is the way out of Agentic.
+                                        // Phones have no mode switch: this is the way out of Agentic. Kept short ("Workspace →")
+                                        // so the programme beside it has room for its name.
                                         <Button
                                             className="app-goto-workspace"
                                             onClick={() => handleShellModeChange('workspace')}
+                                            aria-label={t('Go to Workspace')}
                                         >
-                                            {t('Go to Workspace')}
+                                            {t('Workspace')}
                                             <ArrowRightOutlined />
                                         </Button>
                                     ) : isMobile && !projectSelector ? (
