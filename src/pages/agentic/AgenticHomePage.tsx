@@ -2,6 +2,7 @@ import {
     App,
     Button,
     DatePicker,
+    Grid,
     Input,
     Modal,
     Tag,
@@ -1033,6 +1034,7 @@ export const AgenticHomePage = () => {
     const visibleMetrics = overview.metrics
         .filter((metric) => typeof metric.value === 'number' && metric.value > 0)
         .slice(0, 4)
+    const isPhone = !Grid.useBreakpoint().md
     const activeMode = messages.length > 0
     const selectedMetricAction = selectedMetric && user?.role === 'incubatee'
         ? selectedMetric.key === 'documents'
@@ -1305,7 +1307,8 @@ export const AgenticHomePage = () => {
                                 ? t('Describe what to watch for, and I’ll tell you when it happens…')
                                 : composeKind === 'chaser'
                                     ? t('Which interventions, approved or completed, by when…')
-                                    : focusedItem ? t('Ask about {item}…', undefined, { item: focusedItem.row.item }) : t('Ask about priorities, progress, risks or next steps…')}
+                                    // Phones get the short form: the long one was cut off mid-word.
+                                    : focusedItem ? t('Ask about {item}…', undefined, { item: focusedItem.row.item }) : isPhone ? t('Ask anything…') : t('Ask about priorities, progress, risks or next steps…')}
                         />
                         <Button type="primary" shape="circle" icon={<SendOutlined />} onClick={submitDraft} disabled={!draft.trim()} aria-label={t('Send message')} />
                     </div>

@@ -1020,6 +1020,8 @@ html[data-theme='dark'] .agentic-background-panel>header h2 { color: #f1f5f9; }
 
     /* With the insight strip hidden, the greeting and prompts centre in the space that is left
        instead of being pushed to the bottom by the parent's space-between. */
+    /* With the insight strip hidden, the greeting and prompts centre in the space that is left
+       instead of being pushed to the bottom by the parent's space-between. */
     .agentic-command {
         flex: 1;
 
@@ -1108,7 +1110,8 @@ html[data-theme='dark'] .agentic-background-panel>header h2 { color: #f1f5f9; }
     }
 
     /* Phones: the text box (with its suggestions) lives at the bottom, within thumb reach, before a
-       conversation as well as during one. The greeting stays centred in the space above it. */
+       conversation as well as during one. The greeting sits just above the suggestions, so the three read as one
+       group; the empty space stays at the top, where the conversation will appear. */
     /* !important: the heading's base rule zeroes its margins with !important. */
     .agentic-command:not(.has-conversation) > :first-child {
         margin-top: auto !important;
@@ -1123,7 +1126,7 @@ html[data-theme='dark'] .agentic-background-panel>header h2 { color: #f1f5f9; }
         position: sticky;
         bottom: 8px;
         z-index: 10;
-        margin: auto 0 8px;
+        margin: 28px 0 8px;
     }
 
     .agentic-command h1.ant-typography {
