@@ -64,9 +64,6 @@
 .allocated-search { display: flex; align-items: center; gap: 8px; }
 .allocated-search .ant-input-affix-wrapper { flex: 1; min-width: 0; height: 44px; border-radius: 999px; }
 .allocated-refresh.ant-btn { flex-shrink: 0; width: 44px; height: 44px; }
-.allocated-tabs.ant-segmented { padding: 3px; border-radius: 999px; }
-.allocated-tabs.ant-segmented .ant-segmented-item,
-.allocated-tabs.ant-segmented .ant-segmented-thumb { border-radius: 999px !important; } /* global.css sets 7px !important */
 .allocated-tabs .ant-segmented-item-label { min-height: 38px; line-height: 38px; padding-inline: 4px; font-weight: 600; }
 .allocated-chips { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 2px; scrollbar-width: none; }
 .allocated-chips::-webkit-scrollbar { display: none; }
