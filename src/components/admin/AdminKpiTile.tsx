@@ -33,7 +33,7 @@ export function AdminKpiTile({ icon, label, value, trend, note, loading, visual,
                         <div className="admin-kpi-value-line">
                             <span className="admin-kpi-icon">{icon}</span>
                             <span className={typeof value === 'number' ? 'admin-kpi-value' : 'admin-kpi-value is-text'} title={typeof value === 'string' ? value : undefined}>{typeof value === 'number' ? value.toLocaleString() : value}</span>
-                            {trend && (
+                            {trend && trend.direction !== 'flat' && (
                                 <span className={`admin-kpi-trend is-${trend.tone}`} title={trend.text} aria-label={trend.text}>
                                     {trend.direction === 'up' ? <ArrowUpOutlined /> : trend.direction === 'down' ? <ArrowDownOutlined /> : <MinusOutlined />}
                                     {trend.amount}

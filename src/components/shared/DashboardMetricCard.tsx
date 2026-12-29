@@ -222,7 +222,8 @@ export default function DashboardMetricCard({
                                 value
                             )}
                         </span>
-                        {trend && (
+                        {/* A flat change ("−0") says nothing a glance needs, so only real movement gets a badge. */}
+                        {trend && trend.direction !== 'flat' && (
                             <span className={`dashboard-metric-trend is-${trend.tone}`} title={trend.text} aria-label={trend.text}>
                                 {trend.direction === 'up' ? <ArrowUpOutlined /> : trend.direction === 'down' ? <ArrowDownOutlined /> : trend.direction === 'flat' ? <MinusOutlined /> : null}
                                 {trend.amount ?? trend.text}
