@@ -1173,11 +1173,12 @@ html[data-theme='dark'] .sunken-panel {
 .apt-panel-group { display: grid; gap: 6px; }
 .apt-panel-group-title { display: flex; position: sticky; z-index: 2; top: 0; align-items: center; justify-content: space-between; margin: 0; padding: 4px 0; background: var(--ant-color-bg-container); color: var(--ant-color-text-secondary); font-size: 10px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; }
 .apt-panel-group-title span { padding: 0 6px; border-radius: 999px; background: var(--ant-color-border-secondary); }
-.apt-panel-item { display: grid; grid-template-columns: 3px minmax(0, 1fr); gap: 10px; padding: 0; overflow: hidden; border: 1px solid var(--ant-color-border-secondary); border-radius: 10px; color: inherit; background: transparent; text-align: left; cursor: pointer; transition: border-color .15s ease, background .15s ease; }
-.apt-panel-item:hover { border-color: var(--apt-status); }
-.apt-panel-item.is-selected { border-color: var(--apt-status); background: var(--apt-status-soft); }
-.apt-panel-item-rail { background: var(--apt-status); }
-.apt-panel-item-body { display: grid; gap: 1px; min-width: 0; padding: 8px 10px 8px 0; }
+/* Outlined all round in the status colour, like the agenda cards (no left rail). */
+.apt-panel-item { display: grid; grid-template-columns: minmax(0, 1fr); padding: 0; overflow: hidden; border: 1.5px solid var(--apt-status); border-radius: 12px; color: inherit; background: transparent; text-align: left; cursor: pointer; transition: background .15s ease; }
+.apt-panel-item:hover,
+.apt-panel-item.is-selected { background: var(--apt-status-soft); }
+.apt-panel-item-rail { display: none; }
+.apt-panel-item-body { display: grid; gap: 1px; min-width: 0; padding: 9px 12px; }
 .apt-panel-item-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 12px; font-variant-numeric: tabular-nums; }
 .apt-panel-item-type { color: var(--apt-status); }
 .apt-panel-item-title { overflow: hidden; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
@@ -1222,10 +1223,33 @@ html[data-theme='dark'] .apt-panel-group-title span { background: rgba(255, 255,
     .apt-toolbar-controls > .ant-input-affix-wrapper { order: 4; flex: 1 1 130px; width: auto; min-width: 0; }
     .apt-toolbar-controls > .ant-btn:has(.anticon-plus) { order: 5; flex: 1 1 40%; }
     .apt-calendar-card > .ant-card-body { height: 560px; }
-    .apt-month-grid { gap: 4px; }
+    /* Without the card's fixed height the weeks would stretch to fill the page; a set row height keeps the month
+       on one screen, with the selected day's list right under it. */
+    .apt-month-grid { gap: 4px; grid-template-rows: none !important; grid-auto-rows: 58px; overflow: visible; } /* !important: rows are set inline */
+    /* A title can't fit in a phone's day cell ("D…"), so each appointment is a dot in its status colour; tapping
+       the day lists them in full below the month. */
+    .apt-month-chips { flex-direction: row; flex-wrap: wrap; align-content: flex-start; gap: 3px; padding-inline: 2px; }
+    .apt-chip { flex: none; width: 8px; height: 8px; padding: 0; border-radius: 999px; background: var(--apt-status); }
+    .apt-chip.is-event { box-shadow: none; }
+    .apt-chip > span { display: none; }
+    .apt-month-more { display: none; }
     .apt-month-cell { padding: 4px; border-radius: 9px; }
-    .apt-chip-time { display: none; }
     .apt-agenda-section { grid-template-columns: 48px minmax(0, 1fr); }
+    /* No card around the calendar on phones: the toolbar, legend and schedule sit straight on the page and scroll
+       with it, instead of a box (with its own scroll) inside the page. Day and week keep a fixed height, since their
+       time grid scrolls through the hours. */
+    .apt-calendar-card.ant-card,
+    .apt-panel-card.ant-card { border: 0; border-radius: 0; background: transparent; box-shadow: none; overflow: visible; min-height: 0; }
+    .apt-calendar-card > .ant-card-body,
+    .apt-panel-card > .ant-card-body { height: auto; }
+    .apt-workspace:is([data-view='day'], [data-view='week']) .apt-calendar-card > .ant-card-body { height: 560px; }
+    .apt-toolbar { padding: 4px 0 12px; }
+    .apt-legend { padding: 0 0 12px; }
+    .apt-calendar-body { padding: 14px 0 0; }
+    .apt-agenda { overflow: visible; }
+    .apt-panel { padding: 16px 0 0; }
+    /* The agenda already lists every day of the month, so the selected-day list below it would repeat it. */
+    .apt-workspace[data-view='agenda'] .apt-panel-card { display: none; }
     /* The cards use the full width under their date heading instead of an indent beside the date badge. */
     .apt-agenda-rows { grid-column: 1 / -1; }
     /* Time on its own line above the title, so the title gets the full width (two lines before it's cut). */

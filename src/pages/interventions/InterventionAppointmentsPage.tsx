@@ -704,7 +704,7 @@ export const InterventionAppointmentsPage = () => {
         <DashboardPage className="operations-appointments-page">
             <PageLoadingBar active={loading || saving || assignmentsLoading} label={saving ? t('Saving appointment') : t('Loading appointments')} />
 
-            <div className="apt-workspace">
+            <div className="apt-workspace" data-view={calendarView}>
                 <Card className="apt-calendar-card" styles={{ body: { padding: 0 } }}>
                     <div className="apt-toolbar">
                         <div className="apt-toolbar-title">
