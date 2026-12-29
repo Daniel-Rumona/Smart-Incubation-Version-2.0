@@ -801,6 +801,11 @@
     row-gap: 2px !important;
 }
 
+/* The report sections' card rows keep their 16px gap: on phones the columns stack, and 2px left the cards touching. */
+.consultant-page .consultant-report-section > .ant-row {
+    row-gap: 16px !important;
+}
+
 .dashboard-metric-icon.is-progress {
     color: #2563eb;
     background: rgba(37, 99, 235, .12);
@@ -1129,8 +1134,23 @@ html[data-theme='dark'] .consultant-report-filter-summary {
         width: 100%;
     }
 
+    /* Three equal tabs that fit a phone: they may shrink below their content, and the icons give way to the words. */
     .consultant-reports-page .filter-bar-controls>.ant-segmented .ant-segmented-item {
-        flex: 1;
+        flex: 1 1 0;
+        min-width: 0;
+    }
+
+    .consultant-reports-page .filter-bar-controls>.ant-segmented .ant-segmented-item-label {
+        padding-inline: 4px;
+        text-align: center;
+    }
+
+    .consultant-reports-page .filter-bar-controls>.ant-segmented .ant-segmented-item-icon {
+        display: none;
+    }
+
+    .consultant-reports-page .filter-bar-controls>.ant-segmented .ant-segmented-item-icon + * {
+        margin-inline-start: 0;
     }
 
     .consultant-reports-page .filter-bar-controls>.consultant-report-actions-start {
@@ -1193,6 +1213,8 @@ html[data-theme='dark'] .report-verdict-figures strong {
 
 .report-side-stack {
     display: grid;
+    /* minmax(0, 1fr): a long row inside a card must not stretch the column past the screen. */
+    grid-template-columns: minmax(0, 1fr);
     gap: 16px;
     height: 100%;
     align-content: start;
@@ -1244,6 +1266,7 @@ html[data-theme='dark'] .report-verdict-figures strong {
 /* Needs attention: three rows, each opens the work. */
 .report-attention {
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
     gap: 2px;
     margin: -6px -8px;
 }
@@ -1960,4 +1983,26 @@ html[data-theme="dark"] .fs-simple-directory-body {
     .consultant-needs-row:not(:has(> .consultant-needs-tag)) { grid-template-areas: "text text" "action action"; }
     .consultant-needs-group { padding: 18px 0 2px; font-size: 12.5px; }
     .consultant-needs-more { padding-top: 12px; font-size: 13.5px; }
+}
+
+/* Phones: an overdue row's name wraps to two lines instead of running out of view; the days stay on the right. */
+@media (max-width: 767px) {
+    .report-attention-row { align-items: flex-start; padding: 10px 8px; font-size: 14px; }
+    .report-attention-name {
+        white-space: normal;
+        display: -webkit-box;
+        -webkit-box-orient: vertical;
+        -webkit-line-clamp: 2;
+        line-height: 1.35;
+    }
+}
+
+/* The smallest phones: a touch smaller, so "Engagement" still fits its third of the row. */
+@media (max-width: 359px) {
+    .consultant-reports-page .filter-bar-controls>.ant-segmented .ant-segmented-item-label {
+        font-size: 13px;
+        padding-inline: 2px;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
 }

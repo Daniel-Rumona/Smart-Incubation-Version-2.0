@@ -1,9 +1,9 @@
-import { Button, Card, Col, DatePicker, Dropdown, Empty, Popover, Progress, Row, Segmented, Select, Space, Tag, Typography } from 'antd'
+import { Button, Card, Col, DatePicker, Dropdown, Empty, Grid, Popover, Progress, Row, Segmented, Select, Space, Tag, Typography } from 'antd'
 import { isDiscontinuedRecord } from '@/services/discontinuedSmes'
 import Highcharts from 'highcharts'
 import HighchartsMore from 'highcharts/highcharts-more'
 import type { ColumnsType } from 'antd/es/table'
-import { AreaChartOutlined, BarChartOutlined, CalendarOutlined, CheckCircleOutlined, ClockCircleOutlined, DownloadOutlined, DownOutlined, ExclamationCircleOutlined, ExpandAltOutlined, FilterOutlined, FlagOutlined, FundOutlined, MessageOutlined, PlayCircleOutlined, RiseOutlined, StarOutlined, TeamOutlined, WarningOutlined } from '@ant-design/icons'
+import { AreaChartOutlined, BarChartOutlined, CalendarOutlined, CheckCircleOutlined, ClockCircleOutlined, DownOutlined, ExclamationCircleOutlined, ExpandAltOutlined, FilterOutlined, FlagOutlined, FundOutlined, MessageOutlined, PlayCircleOutlined, RiseOutlined, StarOutlined, TeamOutlined, WarningOutlined } from '@ant-design/icons'
 import dayjs, { type Dayjs } from 'dayjs'
 import isSameOrAfter from 'dayjs/plugin/isSameOrAfter'
 import isSameOrBefore from 'dayjs/plugin/isSameOrBefore'
@@ -30,13 +30,13 @@ import {
     assignmentProgram,
     assignmentTitle,
     deriveConsultantStatus,
-    downloadCsv,
     getFeedback,
     isOverdueAssignment,
     progressForAssignment,
     toDate,
 } from './ConsultantWorkspaceUtils'
 import '@/styles/consultant.css'
+import { downloadXlsx } from '@/utils/xlsxWriter'
 
 dayjs.extend(isSameOrAfter)
 dayjs.extend(isSameOrBefore)
@@ -116,6 +116,7 @@ const bandCounts = (values: number[]) => DAY_BANDS.map((band, index) => values.f
 
 export const ConsultantReportsPage = () => {
     const { t } = useLanguage()
+    const screens = Grid.useBreakpoint()
     const { assignments, loading, isMine } = useAssignedInterventions()
     const { user } = useFullIdentity()
     const { activeProgramId } = useActiveProgramId()
@@ -748,17 +749,19 @@ export const ConsultantReportsPage = () => {
         <Button type="text" size="small" icon={<ExpandAltOutlined />} disabled={disabled} onClick={() => setDetails(key)}>{t('Details')}</Button>
     )
 
+    // Phones get shorter card titles, so they fit beside the Details button instead of being cut off.
+    const isPhone = !screens.md
     const exportReport = () => {
-        downloadCsv(`consultant-report-${start.format('YYYYMMDD')}-${end.format('YYYYMMDD')}.csv`, scopedRows.map((row) => ({
+        downloadXlsx(`consultant-report-${start.format('YYYYMMDD')}-${end.format('YYYYMMDD')}.xlsx`, scopedRows.map((row) => ({
             [t('consultant.common.sme')]: row.participant,
             [t('consultant.common.program')]: row.program,
             [t('consultant.common.intervention')]: row.title,
             [t('common.status')]: isLate(row) ? 'Overdue' : row.status,
             [t('consultant.common.progress')]: row.progress,
-            DueDate: row.dueDate ? dayjs(row.dueDate).format('YYYY-MM-DD') : '',
-            CompletedAt: row.completedAt ? dayjs(row.completedAt).format('YYYY-MM-DD') : '',
+            [t('Due date')]: row.dueDate ? dayjs(row.dueDate).format('YYYY-MM-DD') : '',
+            [t('Completed on')]: row.completedAt ? dayjs(row.completedAt).format('YYYY-MM-DD') : '',
             [t('consultant.feedback.rating')]: row.rating ?? '',
-        })))
+        })), t('Interventions'))
     }
 
     const buildExportData = (): ReportExportData => {
@@ -895,10 +898,8 @@ export const ConsultantReportsPage = () => {
                                 <Button icon={<DownOutlined />} aria-label={t('Choose who the report is for')} />
                             </Dropdown>
                         </Space.Compact>
-                        <Button icon={<DownloadOutlined />} disabled={!scopedRows.length} onClick={exportReport}>
-                            {t('consultant.reports.downloadCsv')}
-                        </Button>
-                        <ReportExportButton buildData={buildExportData} disabled={loading || !scopedRows.length} />
+                        {/* One Download button: the Excel data or a written report. */}
+                        <ReportExportButton buildData={buildExportData} disabled={loading || !scopedRows.length} onDownloadSpreadsheet={exportReport} />
                     </>
                 }
             />
@@ -914,13 +915,13 @@ export const ConsultantReportsPage = () => {
 
                         <Row gutter={[16, 16]} style={{ marginTop: 16 }}>
                             <Col xs={24} xl={15}>
-                                <Card loading={firstLoad} className="dashboard-section-card motion-card" title={<Space><AreaChartOutlined /> {t('Assigned vs completed, running total')}</Space>} extra={detailsButton('trend', !filteredRows.length)} style={{ height: '100%' }}>
+                                <Card loading={firstLoad} className="dashboard-section-card motion-card" title={<Space><AreaChartOutlined /> {isPhone ? t('Assigned vs completed') : t('Assigned vs completed, running total')}</Space>} extra={detailsButton('trend', !filteredRows.length)} style={{ height: '100%' }}>
                                     {filteredRows.length ? <ThemedHighcharts options={trendChart} /> : <Empty description={t('consultant.reports.empty')} />}
                                 </Card>
                             </Col>
                             <Col xs={24} xl={9}>
                                 <div className="report-side-stack">
-                                    <Card loading={firstLoad} className="dashboard-section-card motion-card" title={<Space><BarChartOutlined /> {t('Where your {count} assignments stand', undefined, { count: scopedRows.length })}</Space>} extra={detailsButton('status', !scopedRows.length)}>
+                                    <Card loading={firstLoad} className="dashboard-section-card motion-card" title={<Space><BarChartOutlined /> {isPhone ? t('Your {count} assignments', undefined, { count: scopedRows.length }) : t('Where your {count} assignments stand', undefined, { count: scopedRows.length })}</Space>} extra={detailsButton('status', !scopedRows.length)}>
                                         {scopedRows.length ? (
                                             <>
                                                 <div className="report-status-bar" role="img" aria-label={STATUS_ORDER.map((key) => `${byStatus(key).length} ${statusLabels[key]}`).join(', ')}>
@@ -1003,7 +1004,7 @@ export const ConsultantReportsPage = () => {
 
                         <Row gutter={[16, 16]} style={{ marginTop: 16 }}>
                             <Col xs={24} xl={15}>
-                                <Card loading={firstLoad} className="dashboard-section-card motion-card" title={<Space><CalendarOutlined /> {t('Appointment attendance by month')}</Space>} extra={detailsButton('attendance', !attendance.held)} style={{ height: '100%' }}>
+                                <Card loading={firstLoad} className="dashboard-section-card motion-card" title={<Space><CalendarOutlined /> {isPhone ? t('Attendance by month') : t('Appointment attendance by month')}</Space>} extra={detailsButton('attendance', !attendance.held)} style={{ height: '100%' }}>
                                     {attendance.held ? (
                                         <>
                                             <Text type="secondary">{t('{present} present, {absent} absent.', undefined, { present: attendance.present, absent: attendance.absent })}</Text>
