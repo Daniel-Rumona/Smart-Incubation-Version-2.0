@@ -343,7 +343,10 @@ export const InterventionAppointmentsPage = () => {
     }, [calendarRows, selectedDate])
 
     const heading = rangeLabel(calendarView, anchorDate)
-    const visibleCount = calendarView === 'agenda' ? calendarRows.length : selectedDayAppointments.length
+    // The agenda counts the month on screen, the same appointments it lists.
+    const visibleCount = calendarView === 'agenda'
+        ? calendarRows.filter((row) => toDayjs(row.startTime)?.isSame(anchorDate, 'month')).length
+        : selectedDayAppointments.length
 
     const moveCalendar = (direction: -1 | 1) => {
         const next = anchorDate.add(direction, navigationUnit(calendarView))
@@ -708,7 +711,7 @@ export const InterventionAppointmentsPage = () => {
                             <Typography.Title level={3}>{heading}</Typography.Title>
                             <Typography.Text type="secondary">
                                 {calendarView === 'agenda'
-                                    ? `${visibleCount} appointment${visibleCount === 1 ? '' : 's'} in view`
+                                    ? `${visibleCount} appointment${visibleCount === 1 ? '' : 's'} this month`
                                     : `${selectedDate.format('ddd DD MMM')} · ${visibleCount} appointment${visibleCount === 1 ? '' : 's'}`}
                                 {metrics.pending > 0 && ` · ${metrics.pending} awaiting acceptance`}
                             </Typography.Text>

@@ -1150,8 +1150,9 @@ html[data-theme='dark'] .sunken-panel {
 .apt-agenda-weekday { font-weight: 700; }
 .apt-agenda-count { color: var(--ant-color-text-secondary); font-size: 12px; }
 .apt-agenda-rows { display: grid; grid-column: 2; gap: 6px; }
-.apt-agenda-row { display: grid; grid-template-columns: 96px minmax(0, 1fr) auto; align-items: center; gap: 12px; padding: 9px 12px; border: 1px solid var(--ant-color-border-secondary); border-left: 3px solid var(--apt-status); border-radius: 10px; color: inherit; background: var(--ant-color-bg-container); text-align: left; cursor: pointer; }
-.apt-agenda-row:hover { border-color: var(--apt-status); }
+.apt-agenda-row { display: grid; grid-template-columns: 96px minmax(0, 1fr) auto; align-items: center; gap: 12px; padding: 9px 12px; border: 1.5px solid var(--apt-status); border-radius: 12px; color: inherit; background: var(--ant-color-bg-container); text-align: left; cursor: pointer; }
+/* The whole card is outlined in its status colour (no left stripe); hover tints it. */
+.apt-agenda-row:hover { background: var(--apt-status-soft); }
 .apt-agenda-row.is-selected { background: var(--apt-status-soft); box-shadow: 0 0 0 2px var(--apt-status); }
 .apt-agenda-time { color: var(--ant-color-text-secondary); font-size: 12px; font-variant-numeric: tabular-nums; }
 .apt-agenda-body { display: grid; gap: 1px; min-width: 0; }
@@ -1208,16 +1209,31 @@ html[data-theme='dark'] .apt-panel-group-title span { background: rgba(255, 255,
 }
 
 @media (max-width: 767px) {
-    .apt-toolbar { grid-template-columns: minmax(0, 1fr); gap: 10px; }
-    .apt-toolbar-actions { flex-wrap: wrap; }
-    .apt-toolbar-actions .ant-input-affix-wrapper { flex: 1 1 140px; width: auto; }
-    .apt-toolbar-actions .ant-segmented { width: 100%; }
+    /* Phones: the controls wrap into rows instead of one line running off the edge:
+       the views at full width, then  ‹ Today ›  with the search beside them, then the add buttons. */
+    .apt-toolbar { gap: 12px; }
+    .apt-toolbar-title { flex-basis: 100%; }
+    .apt-toolbar-controls { flex: 1 1 100%; flex-wrap: wrap; min-width: 0; }
+    .apt-toolbar-controls > .ant-segmented { order: -1; flex: 1 1 100%; }
+    .apt-toolbar-controls > .ant-segmented .ant-segmented-item { flex: 1; }
+    .apt-toolbar-controls > .ant-btn-circle:first-child { order: 1; }
+    .apt-toolbar-controls > .ant-btn:not(.ant-btn-circle):not(.ant-btn-primary):not(:has(.anticon-plus)) { order: 2; }
+    .apt-toolbar-controls > .ant-btn-circle:not(:first-child) { order: 3; }
+    .apt-toolbar-controls > .ant-input-affix-wrapper { order: 4; flex: 1 1 130px; width: auto; min-width: 0; }
+    .apt-toolbar-controls > .ant-btn:has(.anticon-plus) { order: 5; flex: 1 1 40%; }
     .apt-calendar-card > .ant-card-body { height: 560px; }
     .apt-month-grid { gap: 4px; }
     .apt-month-cell { padding: 4px; border-radius: 9px; }
     .apt-chip-time { display: none; }
     .apt-agenda-section { grid-template-columns: 48px minmax(0, 1fr); }
-    .apt-agenda-row { grid-template-columns: 84px minmax(0, 1fr) auto; gap: 8px; }
+    /* The cards use the full width under their date heading instead of an indent beside the date badge. */
+    .apt-agenda-rows { grid-column: 1 / -1; }
+    /* Time on its own line above the title, so the title gets the full width (two lines before it's cut). */
+    .apt-agenda-row { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "time type" "body body"; gap: 4px 8px; padding: 10px 12px; }
+    .apt-agenda-time { grid-area: time; }
+    .apt-agenda-type { grid-area: type; }
+    .apt-agenda-body { grid-area: body; }
+    .apt-agenda-body strong { white-space: normal; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
     .apt-detail-meta { grid-template-columns: 1fr; }
 }
 

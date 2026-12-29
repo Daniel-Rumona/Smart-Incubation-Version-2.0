@@ -63,7 +63,7 @@ export function AppointmentCalendar<T extends CalendarAppointment>({
     const today = dayjs()
 
     if (view === 'agenda') {
-        return <AgendaView appointments={appointments} selectedId={selectedId} onSelectAppointment={onSelectAppointment} />
+        return <AgendaView appointments={appointments} month={anchorDate} selectedId={selectedId} onSelectAppointment={onSelectAppointment} />
     }
 
     if (view === 'month') {
@@ -359,8 +359,10 @@ function TimeGridEvent<T extends CalendarAppointment>({ appointment, selected, t
 
 /* --------------------------------------------------------------- agenda --- */
 
-function AgendaView<T extends CalendarAppointment>({ appointments, selectedId, onSelectAppointment }: {
+function AgendaView<T extends CalendarAppointment>({ appointments, month, selectedId, onSelectAppointment }: {
     appointments: T[]
+    /** The month on screen: the agenda lists that month's appointments, not every one ever made. */
+    month: Dayjs
     selectedId?: string
     onSelectAppointment: (appointment: T) => void
 }) {
@@ -370,9 +372,10 @@ function AgendaView<T extends CalendarAppointment>({ appointments, selectedId, o
         return [...byDayMap.entries()]
             .sort(([left], [right]) => left.localeCompare(right))
             .map(([key, rows]) => ({ key, date: dayjs(key), rows }))
-    }, [appointments])
+            .filter(({ date }) => date.isSame(month, 'month'))
+    }, [appointments, month])
 
-    if (!sections.length) return <Empty description={t('No appointments match this view')} />
+    if (!sections.length) return <Empty description={t('No appointments in {month}', undefined, { month: month.format('MMMM YYYY') })} />
 
     return (
         <div className="apt-agenda">

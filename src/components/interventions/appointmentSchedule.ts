@@ -205,7 +205,7 @@ export const rangeLabel = (view: CalendarView, anchor: Dayjs) => {
             ? `${start.format('DD')} – ${end.format('DD MMMM YYYY')}`
             : `${start.format('DD MMM')} – ${end.format('DD MMM YYYY')}`
     }
-    if (view === 'agenda') return 'Upcoming schedule'
+    // The agenda lists one month at a time, like the month grid, and pages by month.
     return anchor.format('MMMM YYYY')
 }
 
