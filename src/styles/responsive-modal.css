@@ -52,6 +52,34 @@
 .chart-details-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 16px; }
 .chart-details-modal .ant-table-row.is-clickable { cursor: pointer; }
 
+@media (max-width: 767px) {
+    .chart-details-head { display: grid; gap: 12px; }
+    .chart-details-head .ant-segmented { width: 100%; }
+}
+
+/* Phones: the rows behind a chart as a list, one block per row with a hairline between. */
+.chart-details-list { list-style: none; margin: 0; padding: 0; }
+.chart-details-list > li + li { border-top: 1px solid var(--ant-color-split, rgba(5, 5, 5, .06)); }
+.chart-details-list-item {
+    display: grid;
+    gap: 2px;
+    width: 100%;
+    padding: 14px 2px;
+    border: 0;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    text-align: left;
+}
+button.chart-details-list-item { cursor: pointer; border-radius: 10px; transition: background-color 150ms ease; }
+button.chart-details-list-item:active { background: rgba(109, 93, 251, .08); }
+.chart-details-list-title { font-weight: 600; font-size: 15px; line-height: 1.35; }
+.chart-details-list-sub { font-size: 14px; line-height: 1.35; opacity: .75; }
+.chart-details-list-pairs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 16px; margin: 10px 0 0; }
+.chart-details-list-pairs dt { font-size: 12px; opacity: .6; }
+.chart-details-list-pairs dd { margin: 2px 0 0; font-size: 14px; font-weight: 500; overflow-wrap: anywhere; }
+.chart-details-list-more { margin-top: 8px; }
+
 /* Close button: same look as the desktop modals' close (red outlined circle, filled on hover). */
 /* Title centred on the sheet, not in the space left of the close button. */
 .responsive-modal-sheet .ant-drawer-title {
