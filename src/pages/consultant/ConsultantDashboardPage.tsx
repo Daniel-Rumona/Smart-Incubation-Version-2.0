@@ -197,9 +197,22 @@ export const ConsultantDashboardPage = () => {
         chart: { height: 260, backgroundColor: 'transparent' },
         title: { text: undefined },
         legend: { enabled: false },
-        xAxis: { categories: perfBuckets.map((bucket) => bucket.label), tickLength: 0 },
+        // A dashed line follows the pointer or finger across the weeks, so it's clear which one the tooltip is for.
+        // (A colour, not a CSS variable: Highcharts writes it as an SVG attribute.)
+        xAxis: { categories: perfBuckets.map((bucket) => bucket.label), tickLength: 0, crosshair: { width: 1.5, color: 'rgba(139, 124, 255, 0.85)', dashStyle: 'Dash', zIndex: 0 } },
         yAxis: { min: 0, allowDecimals: false, title: { text: undefined } },
-        tooltip: { shared: true },
+        tooltip: {
+            shared: true,
+            followTouchMove: true,
+            // Pinned to the top of the chart, beside the line on the side with more room, so neither the finger nor
+            // the tooltip hides the bars being read.
+            positioner(width, _height, point) {
+                const chart = this.chart
+                const lineX = chart.plotLeft + point.plotX
+                const x = lineX > chart.chartWidth / 2 ? lineX - width - 10 : lineX + 10
+                return { x: Math.max(0, Math.min(x, chart.chartWidth - width)), y: chart.plotTop }
+            },
+        },
         plotOptions: { series: { animation: false }, column: { borderWidth: 0, borderRadius: { radius: 4, scope: 'point', where: 'end' }, pointPadding: 0.08, groupPadding: 0.18, maxPointWidth: 14 } },
         series: perfSeries.map((series) => ({ type: 'column' as const, name: series.name, color: series.color, data: series.data })),
     }
