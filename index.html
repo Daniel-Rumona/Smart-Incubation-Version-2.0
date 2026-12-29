@@ -39,8 +39,95 @@
         document.documentElement.style.backgroundColor = mode === 'dark' ? '#0f1220' : '#f5f6fb';
       })();
     </script>
+    <style>
+      /*
+       * The loading screen: this splash on the first frame, then LoadingOverlay (src/components/shared/LoadingOverlay.tsx),
+       * which takes over in the same place and picks up the animation where it is (src/utils/appLoader.ts).
+       * Every animation is timed from one start: delay = --loader-base (when it appears) + --loader-shift (how long ago
+       * that start was, as a negative time) + its own offset. The plant grows once (seed, stem, then each leaf), then
+       * only sways; the dot circles slowly. The background matches the page's, so there's no card and no flash.
+       */
+      .app-loader {
+        --t: calc(var(--loader-base, 300ms) + var(--loader-shift, 0ms));
+        position: fixed; inset: 0; z-index: 2000;
+        display: grid; place-items: center;
+        padding: 24px 24px calc(24px + 8vh);
+        background: #f5f6fb; color: #1f2937;
+        font-family: Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+        cursor: progress;
+        animation: app-loader-in .32s ease both; animation-delay: var(--t);
+      }
+      html[data-theme='dark'] .app-loader { background: #0f1220; color: #f8fafc; }
+      .app-loader.is-leaving { animation: app-loader-out .28s ease forwards; pointer-events: none; }
+      .app-loader-inner { display: grid; justify-items: center; gap: 14px; text-align: center; }
+      .app-loader-mark { width: clamp(144px, 42vw, 172px); height: auto; overflow: visible; }
+      .app-loader-orbit { fill: none; stroke: rgba(109, 93, 251, .2); stroke-dasharray: 4 8; stroke-width: 2; }
+      .app-loader-dot { fill: #8b5cf6; transform-origin: 80px 80px; animation: app-loader-orbit 12s linear infinite; animation-delay: calc(var(--t) + .4s); }
+      .app-loader-dome { fill: rgba(109, 93, 251, .05); stroke: url(#app-loader-dome); stroke-linecap: round; stroke-width: 4; }
+      .app-loader-ground { fill: none; stroke: #6d5dfb; stroke-linecap: round; stroke-width: 5; }
+      .app-loader-shine { fill: none; stroke: rgba(255, 255, 255, .82); stroke-linecap: round; stroke-width: 5; }
+      .app-loader-seed { fill: #a78bfa; stroke: #6d5dfb; stroke-width: 3; transform-box: fill-box; transform-origin: center;
+        animation: app-loader-pop .45s cubic-bezier(.34, 1.56, .64, 1) both; animation-delay: var(--t); }
+      .app-loader-plant { transform-origin: 80px 116px; animation: app-loader-sway 4.8s infinite; animation-delay: calc(var(--t) + 1.35s); }
+      .app-loader-stem { fill: none; stroke: #16a34a; stroke-linecap: round; stroke-width: 5; stroke-dasharray: 40; stroke-dashoffset: 40;
+        animation: app-loader-draw .55s cubic-bezier(.22, 1, .36, 1) both; animation-delay: calc(var(--t) + .2s); }
+      .app-loader-leaf { fill: url(#app-loader-leaf); transform-box: fill-box; }
+      .app-loader-leaf-left { transform-origin: 100% 100%; animation: app-loader-unfurl-left .5s cubic-bezier(.34, 1.4, .64, 1) both; animation-delay: calc(var(--t) + .6s); }
+      .app-loader-leaf-right { transform-origin: 0% 100%; animation: app-loader-unfurl-right .5s cubic-bezier(.34, 1.4, .64, 1) both; animation-delay: calc(var(--t) + .78s); }
+      .app-loader-copy { display: grid; gap: 4px; min-height: 46px; }
+      .app-loader-copy strong { font-size: 17px; font-weight: 700; letter-spacing: -.01em; animation: app-loader-text .24s ease both; }
+      .app-loader-copy span { font-size: 13.5px; color: #6b7280; }
+      html[data-theme='dark'] .app-loader-copy span { color: rgba(255, 255, 255, .62); }
+      .app-loader-retry { margin-top: 6px; }
+
+      @keyframes app-loader-in { from { opacity: 0; } to { opacity: 1; } }
+      @keyframes app-loader-out { from { opacity: 1; } to { opacity: 0; } }
+      @keyframes app-loader-text { from { opacity: 0; transform: translateY(3px); } to { opacity: 1; transform: none; } }
+      @keyframes app-loader-orbit { to { transform: rotate(360deg); } }
+      @keyframes app-loader-pop { from { opacity: 0; transform: scale(.4); } to { opacity: 1; transform: scale(1); } }
+      @keyframes app-loader-draw { to { stroke-dashoffset: 0; } }
+      @keyframes app-loader-unfurl-left { from { opacity: 0; transform: rotate(28deg) scale(0); } to { opacity: 1; transform: none; } }
+      @keyframes app-loader-unfurl-right { from { opacity: 0; transform: rotate(-28deg) scale(0); } to { opacity: 1; transform: none; } }
+      /* A slow sway, easing into each turn and passing through upright at speed, like a stem in a light breeze. */
+      @keyframes app-loader-sway {
+        0% { transform: rotate(0); animation-timing-function: cubic-bezier(.61, 1, .88, 1); }
+        25% { transform: rotate(2.2deg); animation-timing-function: cubic-bezier(.12, 0, .39, 0); }
+        50% { transform: rotate(0); animation-timing-function: cubic-bezier(.61, 1, .88, 1); }
+        75% { transform: rotate(-2.2deg); animation-timing-function: cubic-bezier(.12, 0, .39, 0); }
+        100% { transform: rotate(0); }
+      }
+      /* Reduced motion: the plant is simply there, fully grown and still. The screen still fades in and out. */
+      @media (prefers-reduced-motion: reduce) {
+        .app-loader-mark *, .app-loader-copy strong { animation: none !important; }
+        .app-loader-stem { stroke-dashoffset: 0; }
+      }
+    </style>
   </head>
   <body>
+    <!-- The first frame: the loading screen before any script runs. LoadingOverlay takes it over (src/utils/appLoader.ts). -->
+    <div id="app-boot-loader" class="app-loader" style="--loader-base: 250ms" aria-hidden="true">
+      <div class="app-loader-inner">
+        <svg class="app-loader-mark" viewBox="0 0 160 160" aria-hidden="true">
+          <defs>
+            <linearGradient id="app-loader-dome" x1="25" y1="22" x2="136" y2="140" gradientUnits="userSpaceOnUse"><stop stop-color="#8b5cf6" /><stop offset="1" stop-color="#3b82f6" /></linearGradient>
+            <linearGradient id="app-loader-leaf" x1="58" y1="68" x2="107" y2="104" gradientUnits="userSpaceOnUse"><stop stop-color="#34d399" /><stop offset="1" stop-color="#16a34a" /></linearGradient>
+          </defs>
+          <circle class="app-loader-orbit" cx="80" cy="80" r="65" />
+          <circle class="app-loader-dot" cx="80" cy="15" r="5" />
+          <path class="app-loader-dome" d="M35 116V74a45 45 0 0 1 90 0v42" />
+          <path class="app-loader-ground" d="M28 116h104" />
+          <g class="app-loader-plant">
+            <path class="app-loader-stem" d="M80 115V78" />
+            <path class="app-loader-leaf app-loader-leaf-left" d="M79 96c-17 0-25-9-25-24 16 0 25 8 25 24Z" />
+            <path class="app-loader-leaf app-loader-leaf-right" d="M81 85c1-16 10-24 27-24 0 16-10 24-27 24Z" />
+          </g>
+          <circle class="app-loader-seed" cx="80" cy="116" r="8" />
+          <path class="app-loader-shine" d="M51 70a31 31 0 0 1 12-22" />
+        </svg>
+        <div class="app-loader-copy"></div>
+      </div>
+    </div>
+    <script>window.__appLoaderBootAt = performance.now();</script>
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
