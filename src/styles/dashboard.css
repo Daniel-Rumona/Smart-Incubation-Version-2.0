@@ -896,7 +896,7 @@ html[data-theme='dark'] .dashboard-metric-card.is-active {
    ========================================================= */
 
 .motion-card {
-    animation: motion-card-enter 0.32s ease both;
+    animation: motion-card-enter 0.46s cubic-bezier(0.23, 1, 0.32, 1) both;
 }
 
 html[data-theme='dark'] .motion-card {
