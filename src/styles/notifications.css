@@ -237,6 +237,23 @@ html[data-theme='dark'] .notif-center-detail { box-shadow: 0 12px 34px rgba(0, 0
 
 @media (max-width: 991px) {
     .notif-panel { width: min(396px, calc(100vw - 24px)); }
+
+    /* Phones: the bell isn't at the screen's edge (the profile button is), so a panel lined up with the bell's
+       right edge ran off the left side. Pin it across the screen with an even 12px on each side; the top is
+       still the one antd places under the bell. */
+    .notif-dropdown.ant-dropdown {
+        left: 12px !important;
+        right: 12px !important;
+        width: auto !important;
+        min-width: 0 !important;
+        padding-top: 10px;
+    }
+
+    .notif-dropdown .notif-panel {
+        width: 100%;
+        max-width: none;
+        transform-origin: top center;
+    }
     .notif-detail { padding: 18px; }
     .notif-center-scroll { max-height: none; }
 }
