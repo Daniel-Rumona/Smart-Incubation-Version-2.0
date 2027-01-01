@@ -845,6 +845,11 @@ export const SystemLayout = () => {
     const isQuickLinkActive = (link: QuickLink) => link.children
         ? link.children.some((child) => child.path === selectedKey)
         : link.path === selectedKey
+    // Phone tab bar: the tapped tab takes the pill at once instead of after the page has loaded, so the
+    // old tab shrinks while the new one grows. It holds only until the location changes.
+    const [pendingTab, setPendingTab] = useState<{ path: string, from: string } | null>(null)
+    const tabPending = pendingTab && pendingTab.from === location.key ? pendingTab.path : null
+    const isTabActive = (link: QuickLink) => (tabPending ? link.path === tabPending : isQuickLinkActive(link))
     const quickLinkMenu = (link: QuickLink) => ({
         selectable: true,
         selectedKeys: [selectedKey],
@@ -1222,11 +1227,11 @@ export const SystemLayout = () => {
                             {hasPhoneBottomBar && (() => {
                                 // Tab bar: Home + the role's shortcuts + Menu. The current tab grows into a
                                 // labelled pill; Menu is current when the open page isn't one of the tabs.
-                                const onShortcut = quickLinkRoutes.some(isQuickLinkActive)
+                                const onShortcut = tabPending !== null || quickLinkRoutes.some(isQuickLinkActive)
                                 return (
                                     <nav className="app-bottom-bar app-tab-bar" aria-label={t('Primary')}>
                                         {quickLinkRoutes.map((link) => {
-                                            const active = isQuickLinkActive(link)
+                                            const active = isTabActive(link)
                                             if (link.children) return (
                                                 <Dropdown key={link.path} menu={quickLinkMenu(link)} trigger={['click']} placement="top">
                                                     <button
@@ -1248,7 +1253,10 @@ export const SystemLayout = () => {
                                                     className={`app-tab${active ? ' is-active' : ''}`}
                                                     aria-current={active ? 'page' : undefined}
                                                     aria-label={link.label}
-                                                    onClick={() => openWorkspace(link.path)}
+                                                    onClick={() => {
+                                                        if (!active) setPendingTab({ path: link.path, from: location.key })
+                                                        openWorkspace(link.path)
+                                                    }}
                                                 >
                                                     <span className="app-tab-icon">{link.icon || <AppstoreOutlined />}</span>
                                                     <span className="app-tab-label">{link.label}</span>

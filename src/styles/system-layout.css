@@ -1632,7 +1632,13 @@ html[data-theme='dark'] .app-topbar-actions.is-mobile-pills .app-icon-btn.app-ic
         box-shadow: 0 16px 36px rgba(0, 0, 0, 0.4);
     }
 
+    /* Switching tabs: the old pill shrinks back to its icon while the new one grows out of its icon into a
+       labelled pill, both on one ease-out curve, so the bar reads as the pill moving. The purple is a layer
+       behind the tab that scales with it, rather than a background colour fading in place. */
     .app-tab {
+        --app-tab-ease: cubic-bezier(0.32, 0.72, 0, 1);
+        position: relative;
+        isolation: isolate;
         display: inline-flex;
         align-items: center;
         justify-content: center;
@@ -1647,7 +1653,20 @@ html[data-theme='dark'] .app-topbar-actions.is-mobile-pills .app-icon-btn.app-ic
         font: inherit;
         cursor: pointer;
         -webkit-tap-highlight-color: transparent;
-        transition: background-color 220ms ease, color 220ms ease, padding 260ms cubic-bezier(0.23, 1, 0.32, 1), transform 100ms ease-out;
+        transition: color 260ms ease, padding 420ms var(--app-tab-ease), transform 120ms ease-out;
+    }
+
+    .app-tab::before {
+        content: '';
+        position: absolute;
+        inset: 0;
+        z-index: -1;
+        border-radius: inherit;
+        background: #6d5dfb;
+        box-shadow: 0 6px 14px rgba(91, 83, 226, 0.28);
+        opacity: 0;
+        transform: scale(0.6);
+        transition: opacity 220ms ease, transform 420ms var(--app-tab-ease);
     }
 
     .app-tab:active {
@@ -1657,6 +1676,7 @@ html[data-theme='dark'] .app-topbar-actions.is-mobile-pills .app-icon-btn.app-ic
     .app-tab-icon {
         display: inline-flex;
         font-size: 20px;
+        transition: transform 420ms var(--app-tab-ease);
     }
 
     /* The label is there for every tab but only opens on the current one. */
@@ -1668,31 +1688,39 @@ html[data-theme='dark'] .app-topbar-actions.is-mobile-pills .app-icon-btn.app-ic
         font-weight: 600;
         white-space: nowrap;
         text-overflow: ellipsis;
-        transition: max-width 260ms cubic-bezier(0.23, 1, 0.32, 1), opacity 180ms ease, margin 260ms cubic-bezier(0.23, 1, 0.32, 1);
+        transition: max-width 420ms var(--app-tab-ease), opacity 160ms ease, margin 420ms var(--app-tab-ease);
     }
 
     /* Current tab: the same purple pill as the top bar's selected item, in both themes. */
     .app-tab.is-active {
         padding: 0 16px 0 12px;
         color: #fff;
-        background: #6d5dfb;
-        box-shadow: 0 6px 14px rgba(91, 83, 226, 0.28);
+    }
+
+    .app-tab.is-active::before {
+        opacity: 1;
+        transform: scale(1);
     }
 
     html[data-theme='dark'] .app-tab:not(.is-active) {
         color: #aeb8ca;
     }
 
+    /* The words fade in once the pill has mostly opened, and out at once when it closes. */
     .app-tab.is-active .app-tab-label {
         max-width: 120px;
         margin-left: 8px;
         opacity: 1;
+        transition: max-width 420ms var(--app-tab-ease), opacity 220ms ease 120ms, margin 420ms var(--app-tab-ease);
     }
 }
 
 @media (prefers-reduced-motion: reduce) {
     .app-tab,
-    .app-tab-label {
+    .app-tab::before,
+    .app-tab-icon,
+    .app-tab-label,
+    .app-tab.is-active .app-tab-label {
         transition: none;
     }
 }
