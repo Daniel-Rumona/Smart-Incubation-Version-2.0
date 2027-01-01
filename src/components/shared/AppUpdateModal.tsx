@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
-import { Button, Flex, Modal } from 'antd'
+import { Button, Flex } from 'antd'
+import ResponsiveModal from '@/components/shared/ResponsiveModal'
 import { useLanguage } from '@/providers/LanguageProvider'
 
 const CHECK_INTERVAL_MS = 5 * 60 * 1000
@@ -68,12 +69,12 @@ export const AppUpdateModal = () => {
     }
 
     return (
-        <Modal
+        // A bottom sheet on phones (slides up and back down) and a centred modal on desktop. A plain Modal zoomed
+        // from and back to the last tap on the page, so on a phone it swooped towards the tab bar when closed.
+        <ResponsiveModal
             open={open}
             centered
-            closable={false}
-            mask={{ closable: false }}
-            keyboard={false}
+            onClose={handleLater}
             title={t('New update available')}
             footer={
                 <Flex gap={12} style={{ width: '100%' }}>
@@ -86,7 +87,7 @@ export const AppUpdateModal = () => {
                 </Flex>
             }
         >
-            <p>{t('A new version of this app is available. Refresh now to get the latest updates and improvements.')}</p>
-        </Modal>
+            <p style={{ margin: 0 }}>{t('A new version of this app is available. Refresh now to get the latest updates and improvements.')}</p>
+        </ResponsiveModal>
     )
 }
