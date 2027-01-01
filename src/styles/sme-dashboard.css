@@ -47,5 +47,16 @@ html[data-theme='dark'] .sme-dash {
 @media (max-width: 575px) {
     .sme-dash-row { flex-wrap: wrap; }
     .sme-dash-detail { white-space: normal; }
+
+    /* Phones: each card's action fills the row on a line of its own, at a thumb-sized height.
+       Text links (Open roadmap, Hide them) stay links. */
+    .sme-dash-card .ant-card-body .ant-btn:not(.ant-btn-link) {
+        flex: 1 1 100%;
+        width: 100%;
+        height: 40px;
+        font-size: 14px;
+    }
+
+    .sme-dash-profile-row > .ant-typography { flex: 1 1 100%; }
 }
 .sme-dash-profile-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; margin-top: 10px; }
